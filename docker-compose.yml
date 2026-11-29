@@ -1,11 +1,12 @@
 services:
   postgres:
-    image: mirror.gcr.io/library/postgres:18
+    image: mirror.gcr.io/library/postgres:19
     pull_policy: weekly
     tty: true
     volumes:
-      # Postgres 18 keeps its data in /var/lib/postgresql/18/docker and expects
-      # /var/lib/postgresql itself to be mounted.
+      # Postgres keeps its data in /var/lib/postgresql/<major version>/docker and expects
+      # /var/lib/postgresql itself to be mounted. A new major version does not start on the data
+      # of an old one: move it over with pg_dumpall and a restore first, see AGENTS.md.
       - postgres:/var/lib/postgresql
     ports:
       - "127.0.0.1:${POSTGRESQL_PORT}:5432"

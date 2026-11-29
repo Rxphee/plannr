@@ -5,9 +5,11 @@ name: plannr-quickstart
 
 services:
   postgres:
-    image: mirror.gcr.io/library/postgres:18
+    image: mirror.gcr.io/library/postgres:19
     volumes:
-      # Postgres 18 keeps its data in /var/lib/postgresql/18/docker and expects /var/lib/postgresql itself to be mounted
+      # Postgres keeps its data in /var/lib/postgresql/<major version>/docker and expects /var/lib/postgresql itself to be
+      # mounted. A new major version does not start on the data of an old one: to keep your data, move it over with
+      # pg_dumpall and a restore, otherwise remove the volume with docker compose down -v.
       - postgres:/var/lib/postgresql
     environment:
       POSTGRES_USER: plannr
@@ -19,7 +21,7 @@ services:
 
   # A new volume belongs to root, but Zitadel and the setup write to it as user 1000
   setup-volume:
-    image: mirror.gcr.io/library/postgres:18
+    image: mirror.gcr.io/library/postgres:19
     entrypoint: ["chown", "1000:1000", "/current-dir"]
     volumes:
       - setup:/current-dir

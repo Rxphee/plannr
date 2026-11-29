@@ -158,7 +158,14 @@ Tools take keys (`WEB`, `WEB-12`), epics by name or ID, labels by name (any case
 
 ### Docker Services
 
-- PostgreSQL 18 (port from `POSTGRESQL_PORT` in `.env`)
+- PostgreSQL 19 (port from `POSTGRESQL_PORT` in `.env`). A new major version cannot read the data of the old one, and its container exits when it finds the folder of the old version (`/var/lib/postgresql/18/docker`) in the volume. To keep the local data (Plannr and Zitadel) across a major update, dump it while the old version still runs, then start the new one on an empty volume and restore the dump. The only expected errors are the role and the database that already exist:
+    ```bash
+    alias dc='docker compose --env-file .env --env-file .env.local'
+    dc exec -T postgres sh -c 'pg_dumpall -U "$POSTGRES_USER"' > pg-dump.sql   # still on the old version
+    dc down && docker volume rm plannr_postgres
+    dc up -d postgres                                                           # the new version
+    dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -q' < pg-dump.sql
+    ```
 - Zitadel as the local OIDC provider (service `oidc-provider`, port from `OIDC_PROVIDER_PORT`), the same identity provider as in production, with its database `zitadel` in the `postgres` service and the login built into Zitadel instead of the Login V2 container. On its first start it creates the instance with the settings of the `ZITADEL_DEFAULTINSTANCE_*` and `ZITADEL_FIRSTINSTANCE_*` variables in `docker-compose.yml` and writes the token of the service user `setup` to `dev/zitadel/runtime/setup.pat`. Those variables only apply to a new instance.
 - `dev/zitadel/setup.mts` (`npm run setup:zitadel`, run by dev-pm before each start of the web app) sets up the rest through Zitadel's API and only creates what is missing: the project with the ID `OIDC_AUDIENCE` (the audience of Zitadel's access tokens is the project ID), the app `plannr-web` with the redirect URIs of `WEB_URL` and JWT access tokens, and the development users. Zitadel generates the client ID and secret, so the script writes them to `.env.zitadel`, which only the web app reads. A lost `.env.zitadel` gets a new secret on the next run, then `npx dev-pm restart web` picks it up.
 - To start the local Zitadel afresh: `docker compose --env-file .env --env-file .env.local rm -sf oidc-provider`, `docker compose --env-file .env --env-file .env.local exec postgres dropdb -U plannr zitadel`, delete `dev/zitadel/runtime/setup.pat` and `.env.zitadel`, then `npm run dev` again. The Plannr database stays.
