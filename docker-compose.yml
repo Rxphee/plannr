@@ -38,6 +38,8 @@ services:
     environment:
       # Development value only, it encrypts the secrets in Zitadel's database
       ZITADEL_MASTERKEY: plannr-development-masterkey-32c
+      # The health check reads this, it does not know the flag of the command
+      ZITADEL_TLS_ENABLED: "false"
       ZITADEL_EXTERNALDOMAIN: localhost
       ZITADEL_EXTERNALPORT: ${OIDC_PROVIDER_PORT}
       ZITADEL_EXTERNALSECURE: "false"
