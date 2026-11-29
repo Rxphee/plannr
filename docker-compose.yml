@@ -20,7 +20,7 @@ services:
   # The identity provider of production, set up for development by dev/zitadel/setup.mts, see AGENTS.md.
   # Its database lives next to Plannr's in the postgres service.
   oidc-provider:
-    image: ghcr.io/zitadel/zitadel:v4.20.1
+    image: ghcr.io/zitadel/zitadel:v4.20.6
     command: start-from-init --masterkeyFromEnv --tlsMode disabled
     # Zitadel writes the token for the setup to /current-dir as this user
     user: "1000:1000"
@@ -75,7 +75,7 @@ services:
   # Stands in for any S3-compatible storage during development: a single Garage node that creates
   # its layout and the bucket and key of the S3 variables on start.
   s3:
-    image: dxflrs/garage:v2.5.0
+    image: dxflrs/garage:v2.6.0
     command: ["/garage", "server", "--single-node", "--default-bucket"]
     volumes:
       - ./dev/garage/garage.toml:/etc/garage.toml:ro
