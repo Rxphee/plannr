@@ -30,7 +30,7 @@ services:
   # Web, API and setup share the network of this service. The URL of Zitadel ends up in its tokens and has to be the
   # same for the browser and for them, and this way http://localhost:8180 means Zitadel everywhere.
   oidc-provider:
-    image: ghcr.io/zitadel/zitadel:v4.20.6
+    image: ghcr.io/zitadel/zitadel:v4.21.0
     command: start-from-init --masterkeyFromEnv --tlsMode disabled
     user: "1000:1000"
     depends_on:
