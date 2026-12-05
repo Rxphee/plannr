@@ -1,5 +1,5 @@
 # Build from the repository root: docker build -f api/Dockerfile .
-FROM node:26.14.0-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS build
 WORKDIR /app
 
 COPY .npmrc api/package.json api/package-lock.json ./
@@ -7,7 +7,7 @@ RUN npm ci
 COPY api/ ./
 RUN npm run build && npm prune --omit=dev
 
-FROM node:26.14.0-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
 WORKDIR /app
 ENV NODE_ENV=production \
     SERVER_HOST=0.0.0.0 \
