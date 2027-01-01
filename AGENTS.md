@@ -232,7 +232,7 @@ The S3 storage is optional and switched by `S3_ENDPOINT` alone: without it (also
 - The API image runs the pending migrations on every start (`node dist/console.js migrate`, then `exec node dist/main.js`, so the API gets the signals). It sets `SERVER_HOST=0.0.0.0` and `API_PORT=4000`; its healthcheck asks `/api/healthcheck/live`.
 - The web image is the standalone output of Next.js (`server.js` with only the dependencies it uses, `.next/static` next to it) on port 3000. Its healthcheck asks `/healthcheck` (`app/healthcheck/route.ts`), the one page the proxy lets through without a session, as the login would ask the OIDC provider. The web app reads its configuration at runtime (no `NEXT_PUBLIC_` variables), so one image fits every instance.
 
-`.github/workflows/images.yml` builds both images for `linux/amd64` and `linux/arm64` (the latter emulated with QEMU) on every push to `main` and every release tag and pushes them to `ghcr.io/rxphee/plannr-api` and `ghcr.io/rxphee/plannr-web`. A push to `main` tags them `main` and `sha-<commit>`, a tag `v0.2.0` tags them `sha-<commit>`, `0.2.0`, `0.2` and `latest`.
+`.github/workflows/images.yml` builds both images for `linux/amd64` and `linux/arm64` (each on a runner of its own architecture) on every push to `main` and every release tag and pushes them to `ghcr.io/rxphee/plannr-api` and `ghcr.io/rxphee/plannr-web`. A push to `main` tags them `main` and `sha-<commit>`, a tag `v0.2.0` tags them `sha-<commit>`, `0.2.0`, `0.2` and `latest`.
 
 ### Quick Start
 
