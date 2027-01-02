@@ -1,11 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { Controller, Delete, Get, Post, Req, Res } from "@nestjs/common";
+import { BadRequestException, Controller, Delete, Get, Post, Req, Res } from "@nestjs/common";
 import { ChecksReadOnlyTokens } from "@src/auth/checks-read-only-tokens.decorator.js";
 import { CurrentUser } from "@src/auth/current-user.decorator.js";
 import type { RequestWithUser } from "@src/auth/request-with-user.js";
 import type { User } from "@src/users/user.entity.js";
 
+import { readMcpBody } from "./mcp-body-parser.js";
 import { handleMcpRequest } from "./mcp-server.js";
 import { McpToolsService } from "./mcp-tools.service.js";
 
@@ -16,13 +17,14 @@ export class McpController {
 
     @Post()
     @ChecksReadOnlyTokens()
-    async handle(
-        @Req() request: IncomingMessage & RequestWithUser & { body: unknown },
-        @Res() response: ServerResponse,
-        @CurrentUser() user: User,
-    ): Promise<void> {
+    async handle(@Req() request: IncomingMessage & RequestWithUser, @Res() response: ServerResponse, @CurrentUser() user: User): Promise<void> {
+        const body = await readMcpBody(request, response);
+        // A batch would run any number of tools as one request and so get around the rate limit
+        if (Array.isArray(body)) {
+            throw new BadRequestException("Send one message per request, batches are not supported");
+        }
         const isReadOnly = request.apiToken?.isReadOnly ?? false;
-        await handleMcpRequest({ request, response, body: request.body, tools: this.mcpToolsService, user, isReadOnly });
+        await handleMcpRequest({ request, response, body, tools: this.mcpToolsService, user, isReadOnly });
     }
 
     // Without sessions there is no event stream to open (GET) and no session to end (DELETE)

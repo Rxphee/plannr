@@ -10,6 +10,7 @@ import { AuthGuard } from "./auth.guard.js";
 import { AUTH_STRATEGIES, type AuthStrategy } from "./auth-strategy.js";
 import { OidcAuthStrategy } from "./oidc/oidc-auth.strategy.js";
 import { OidcIssuer } from "./oidc/oidc-issuer.js";
+import { RequestRateLimiter } from "./request-rate-limiter.js";
 
 @Module({})
 export class AuthModule {
@@ -29,6 +30,7 @@ export class AuthModule {
                     ],
                     inject: [ApiTokenAuthenticator, OidcAuthStrategy],
                 },
+                RequestRateLimiter,
                 // Guards run in this order
                 { provide: APP_GUARD, useClass: AuthGuard },
                 { provide: APP_GUARD, useClass: AccessGuard },

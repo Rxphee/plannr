@@ -51,7 +51,7 @@ export class UsersService {
         if (this.instanceRoles.isSuperAdmin(user)) {
             throw new UserError(
                 "superAdminAlwaysAdmin",
-                `${user.firstName} ${user.lastName} is super-admin through SUPER_ADMIN_EMAILS and always has admin rights`,
+                `${user.firstName} ${user.lastName} is super-admin through the configuration and always has admin rights`,
                 { name: `${user.firstName} ${user.lastName}` },
             );
         }
@@ -101,7 +101,6 @@ export class UsersService {
             }
             const concurrentlyCreatedUser = await this.findByOidcSubject(identity.oidcSubject);
             if (!concurrentlyCreatedUser) {
-                // e.g. another account uses the same email address
                 throw error;
             }
             return concurrentlyCreatedUser;

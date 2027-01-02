@@ -1,4 +1,6 @@
-import { Injectable, Logger, UnauthorizedException } from "@nestjs/common";
+import { createHash } from "node:crypto";
+
+import { Injectable, Logger, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import type { User } from "@src/users/user.entity.js";
 import { UsersService } from "@src/users/users.service.js";
 import { plainToInstance } from "class-transformer";
@@ -10,12 +12,17 @@ import { getBearerToken, type RequestWithUser } from "../request-with-user.js";
 import { type AccessTokenPayload, OidcIssuer } from "./oidc-issuer.js";
 import { UserInfoClaims } from "./user-info-claims.js";
 
+// How long a user who was deactivated at the identity provider, or whose session ended there, stays logged in at most
+const SYNC_INTERVAL_IN_MILLISECONDS = 5 * 60_000;
+
+const FORGET_TOKENS_AFTER_IN_MILLISECONDS = 24 * 60 * 60_000;
+
 // Logs in with the access token of the OIDC login (a JWT). Users are created on their first login.
 @Injectable()
 export class OidcAuthStrategy implements AuthStrategy {
     private readonly logger = new Logger(OidcAuthStrategy.name);
-    // The token whose claims each user was last synced with, so the userinfo endpoint is asked once per token instead of per request
-    private readonly syncedTokens = new Map<string, string>();
+    // When the claims of each token were last synced, by the hash of the token, so the userinfo endpoint is not asked on every request
+    private readonly syncTimes = new Map<string, number>();
 
     constructor(
         private readonly issuer: OidcIssuer,
@@ -30,16 +37,24 @@ export class OidcAuthStrategy implements AuthStrategy {
         }
 
         const payload = await this.verify(token);
-        const tokenId = payload.jti ?? `${payload.iat}`;
-        if (this.syncedTokens.get(payload.sub) === tokenId) {
-            const user = await this.usersService.findByOidcSubject(payload.sub);
-            // Missing e.g. after the fixtures reset the database
-            if (user) {
-                return user;
-            }
+        const tokenHash = createHash("sha256").update(token).digest("base64");
+        const syncTime = this.syncTimes.get(tokenHash);
+        // Missing e.g. after the fixtures reset the database
+        const syncedUser = syncTime === undefined ? null : await this.usersService.findByOidcSubject(payload.sub);
+        if (syncedUser && syncTime !== undefined && Date.now() - syncTime < SYNC_INTERVAL_IN_MILLISECONDS) {
+            return syncedUser;
         }
 
-        const claims = await this.fetchUserInfoClaims(token, payload.sub);
+        let claims: UserInfoClaims;
+        try {
+            claims = await this.fetchUserInfoClaims(token, payload.sub);
+        } catch (error) {
+            // A short outage of the identity provider logs out nobody whose token is still valid
+            if (syncedUser && error instanceof ServiceUnavailableException) {
+                return syncedUser;
+            }
+            throw error;
+        }
         const user = await this.usersService.syncIdentity({
             oidcSubject: claims.sub,
             email: claims.email,
@@ -47,8 +62,19 @@ export class OidcAuthStrategy implements AuthStrategy {
             firstName: claims.given_name,
             lastName: claims.family_name,
         });
-        this.syncedTokens.set(payload.sub, tokenId);
+        this.rememberSync(tokenHash);
         return user;
+    }
+
+    private rememberSync(tokenHash: string): void {
+        const now = Date.now();
+        for (const [otherTokenHash, syncTime] of this.syncTimes) {
+            // Long enough to cover an outage of the identity provider, tokens live for hours
+            if (now - syncTime > FORGET_TOKENS_AFTER_IN_MILLISECONDS) {
+                this.syncTimes.delete(otherTokenHash);
+            }
+        }
+        this.syncTimes.set(tokenHash, now);
     }
 
     private async verify(token: string): Promise<AccessTokenPayload> {

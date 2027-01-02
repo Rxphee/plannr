@@ -31,6 +31,12 @@ describe("InstanceRolesService", () => {
         expect(instanceRoles.isSuperAdmin(createUser({ email: "max@plannr.localhost" }))).toBe(false);
     });
 
+    it("makes a user with a listed subject super-admin, whatever the email address", () => {
+        const user = createUser({ email: "new@plannr.localhost", isEmailVerified: false });
+        expect(new InstanceRolesService([], ["ada"]).isSuperAdmin(user)).toBe(true);
+        expect(new InstanceRolesService([], ["Ada"]).isSuperAdmin(user)).toBe(false);
+    });
+
     it("has no super-admin without email addresses", () => {
         expect(new InstanceRolesService([]).isSuperAdmin(createUser())).toBe(false);
     });
@@ -63,10 +69,11 @@ describe("InstanceRolesService", () => {
     });
 
     it("finds the admins and the super-admin with their verified email address in lower case", () => {
-        expect(instanceRoles.usersWithAdminRights()).toEqual({
+        expect(new InstanceRolesService(["Ada@Plannr.localhost"], ["ada"]).usersWithAdminRights()).toEqual({
             $or: [
                 { isAdmin: true, deactivatedAt: null },
                 { email: { $in: ["ada@plannr.localhost"] }, isEmailVerified: true },
+                { oidcSubject: { $in: ["ada"] } },
             ],
         });
     });

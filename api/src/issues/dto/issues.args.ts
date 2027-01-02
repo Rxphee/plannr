@@ -1,8 +1,9 @@
 import { ArgsType, Field, ID, InputType } from "@nestjs/graphql";
+import { LIST_MAX_SIZE, SEARCH_MAX_LENGTH } from "@src/common/input-limits.js";
 import { PaginationArgs } from "@src/common/pagination.args.js";
 import { trim } from "@src/common/trim.js";
 import { Transform, Type } from "class-transformer";
-import { IsEnum, IsOptional, IsString, IsUUID, ValidateNested } from "class-validator";
+import { ArrayMaxSize, IsEnum, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from "class-validator";
 
 import { IssuePriority, IssueStatus, IssueType } from "../entities/issue.entity.js";
 import { IssueSort } from "../issue-sort.js";
@@ -12,26 +13,31 @@ import { IssueView } from "../issue-views.js";
 @InputType()
 export class IssueFilter {
     @IsOptional()
+    @ArrayMaxSize(LIST_MAX_SIZE)
     @IsUUID("4", { each: true })
     @Field(() => [ID], { nullable: true, description: "Issues in any of the epics" })
     epicIds?: string[];
 
     @IsOptional()
+    @ArrayMaxSize(LIST_MAX_SIZE)
     @IsEnum(IssueStatus, { each: true })
     @Field(() => [IssueStatus], { nullable: true, description: "Issues with any of the statuses" })
     statuses?: IssueStatus[];
 
     @IsOptional()
+    @ArrayMaxSize(LIST_MAX_SIZE)
     @IsEnum(IssueType, { each: true })
     @Field(() => [IssueType], { nullable: true, description: "Issues of any of the types" })
     types?: IssueType[];
 
     @IsOptional()
+    @ArrayMaxSize(LIST_MAX_SIZE)
     @IsEnum(IssuePriority, { each: true })
     @Field(() => [IssuePriority], { nullable: true, description: "Issues with any of the priorities" })
     priorities?: IssuePriority[];
 
     @IsOptional()
+    @ArrayMaxSize(LIST_MAX_SIZE)
     @IsUUID("4", { each: true })
     @Field(() => [ID], { nullable: true, description: "Issues with any of the labels" })
     labelIds?: string[];
@@ -39,6 +45,7 @@ export class IssueFilter {
     @IsOptional()
     @Transform(trim)
     @IsString()
+    @MaxLength(SEARCH_MAX_LENGTH)
     @Field({ nullable: true, description: "Part of the title, or the number or key of an issue like 42 or KEY-42" })
     search?: string;
 }

@@ -22,7 +22,7 @@
         "notAMember": "Der Benutzer ist kein Mitglied des Projekts.",
         "projectKeyTaken": "Der Key {key} ist schon an ein anderes Projekt vergeben.",
         "projectNotArchived": "Nur archivierte Projekte lassen sich löschen.",
-        "superAdminAlwaysAdmin": "{name} ist über SUPER_ADMIN_EMAILS Super-Admin und hat immer Admin-Rechte.",
+        "superAdminAlwaysAdmin": "{name} ist über die Konfiguration Super-Admin und hat immer Admin-Rechte.",
         "superAdminNotDeactivatable": "Der Super-Admin lässt sich nicht deaktivieren.",
         "userNotFound": "Einen der Benutzer gibt es nicht."
     },
@@ -434,6 +434,11 @@
         "italic": "Kursiv",
         "orderedList": "Nummerierte Liste",
         "taskList": "Checkliste"
+    },
+    "sessionEnded": {
+        "description": "Du wurdest abgemeldet oder hast keinen Zugriff mehr auf Plannr.",
+        "signIn": "Wieder anmelden",
+        "title": "Deine Sitzung ist beendet"
     },
     "sidebar": {
         "allProjects": "Alle Projekte",

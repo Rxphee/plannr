@@ -63,7 +63,7 @@ describe("UsersService.syncIdentity", () => {
         await expect(usersService.syncIdentity(identity)).resolves.toBe(createdUser);
     });
 
-    it("fails if the email address belongs to another user", async () => {
+    it("fails if the violated constraint is another one", async () => {
         const error = new UniqueConstraintViolationException(new Error("duplicate key"));
         fork.flush.mockRejectedValue(error);
 

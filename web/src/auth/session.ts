@@ -40,6 +40,10 @@ export function needsRefresh(session: Session, now = Date.now()): boolean {
     return session.expiresAt - REFRESH_MARGIN <= now / 1000;
 }
 
+export function isExpired(session: Session, now = Date.now()): boolean {
+    return session.expiresAt <= now / 1000;
+}
+
 export function sessionCookieOptions() {
     return {
         httpOnly: true,

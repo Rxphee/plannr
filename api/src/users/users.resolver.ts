@@ -58,7 +58,7 @@ export class UsersResolver {
         return this.instanceRoles.isDeactivated(user);
     }
 
-    @ResolveField(() => InstanceRole, { description: "The role in the whole instance; the super-admin comes from SUPER_ADMIN_EMAILS" })
+    @ResolveField(() => InstanceRole, { description: "The role in the whole instance; the super-admin comes from the configuration of the API" })
     instanceRole(@Parent() user: User): InstanceRole {
         return this.instanceRoles.roleOf(user);
     }

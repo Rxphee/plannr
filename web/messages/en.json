@@ -22,7 +22,7 @@
         "notAMember": "The user is not a member of the project.",
         "projectKeyTaken": "The key {key} is already taken by another project.",
         "projectNotArchived": "Only archived projects can be deleted.",
-        "superAdminAlwaysAdmin": "{name} is super-admin through SUPER_ADMIN_EMAILS and always has admin rights.",
+        "superAdminAlwaysAdmin": "{name} is super-admin through the configuration and always has admin rights.",
         "superAdminNotDeactivatable": "The super-admin cannot be deactivated.",
         "userNotFound": "A user does not exist."
     },
@@ -434,6 +434,11 @@
         "italic": "Italic",
         "orderedList": "Numbered list",
         "taskList": "Checklist"
+    },
+    "sessionEnded": {
+        "description": "You were signed out, or you no longer have access to Plannr.",
+        "signIn": "Sign in again",
+        "title": "Your session has ended"
     },
     "sidebar": {
         "allProjects": "All projects",
