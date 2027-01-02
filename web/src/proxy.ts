@@ -1,5 +1,6 @@
 import { appUrl, refreshSession } from "@src/auth/oidc";
 import {
+    isExpired,
     needsRefresh,
     readSessionCookies,
     sealSession,
@@ -18,10 +19,14 @@ export async function proxy(request: NextRequest) {
         return redirectToLogin(request);
     }
     if (!needsRefresh(session)) {
-        return NextResponse.next();
+        return NextResponse.next({ request: { headers: request.headers } });
     }
 
     const refreshedSession = await refreshSession(session);
+    if (!refreshedSession && !isExpired(session)) {
+        // The access token still works, so a short outage of the identity provider logs nobody out
+        return NextResponse.next({ request: { headers: request.headers } });
+    }
     if (!refreshedSession) {
         const response = redirectToLogin(request);
         writeSessionCookies(response.cookies, request.cookies);

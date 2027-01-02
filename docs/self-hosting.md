@@ -62,6 +62,8 @@ The provider needs:
 
 ## Reverse Proxy
 
+Run one container of the web app per instance. Many identity providers accept a refresh token only once, and the web app shares a refreshed session only within its own process, so several containers would sign users out at random.
+
 Put the web app behind a proxy with TLS. The browser never talks to the API directly, so the API only needs to be reachable from outside for AI agents (`/api/mcp`) and scripts with an API token.
 
 ## Image Storage
