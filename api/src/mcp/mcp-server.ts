@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -18,6 +19,8 @@ import { z } from "zod";
 import type { McpToolsService } from "./mcp-tools.service.js";
 
 const logger = new Logger("McpServer");
+
+const { version } = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
 
 // Descriptions stay short, every client loads all tool definitions on start
 const projectKey = z.string().describe("Project key, e.g. WEB");
@@ -58,7 +61,7 @@ export async function handleMcpRequest({ request, response, body, tools, user }:
 
 function createMcpServer(tools: McpToolsService, user: User): McpServer {
     const server = new McpServer(
-        { name: "plannr", version: "1.0.0" },
+        { name: "plannr", version },
         { instructions: "Plannr is an issue tracker: projects (key like WEB) contain epics, which group issues (key like WEB-12)." },
     );
 

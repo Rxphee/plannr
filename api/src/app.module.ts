@@ -6,6 +6,7 @@ import { GraphQLError } from "graphql";
 
 import { ApiTokensModule } from "./api-tokens/api-tokens.module.js";
 import { AuthModule } from "./auth/auth.module.js";
+import { hideInternalError } from "./common/hide-internal-error.js";
 import { withUserErrorReason } from "./common/user-error.js";
 import type { Config } from "./config/config.js";
 import { DbModule } from "./db/db.module.js";
@@ -46,7 +47,7 @@ export class AppModule {
                         if (!config.debug && formattedError.extensions?.code === "GRAPHQL_VALIDATION_FAILED") {
                             return new GraphQLError("Invalid request.");
                         }
-                        return withUserErrorReason(formattedError, error);
+                        return withUserErrorReason(config.debug ? formattedError : hideInternalError(formattedError, error), error);
                     },
                 }),
                 HealthcheckModule,
