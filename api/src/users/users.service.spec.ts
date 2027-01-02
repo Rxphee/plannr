@@ -63,11 +63,41 @@ describe("UsersService.syncIdentity", () => {
         await expect(usersService.syncIdentity(identity)).resolves.toBe(createdUser);
     });
 
-    it("fails if the email address belongs to another user", async () => {
+    it("fails if the violated constraint is another one", async () => {
         const error = new UniqueConstraintViolationException(new Error("duplicate key"));
         fork.flush.mockRejectedValue(error);
 
         await expect(usersService.syncIdentity(identity)).rejects.toBe(error);
+    });
+});
+
+describe("UsersService.setDeactivated", () => {
+    const createUser = (email: string) => Object.assign(new User(), { id: email, email, isEmailVerified: true });
+    const superAdmin = createUser("ada@plannr.localhost");
+
+    function createService(target: User) {
+        const entityManager = { findOne: vi.fn().mockResolvedValue(target), flush: vi.fn() };
+        return new UsersService(entityManager as unknown as EntityManager, new InstanceRolesService(["ada@plannr.localhost"]));
+    }
+
+    it("lets the super-admin deactivate a user and let them in again", async () => {
+        const max = createUser("max@plannr.localhost");
+        const service = createService(max);
+        await expect(service.setDeactivated({ id: max.id, isDeactivated: true }, superAdmin)).resolves.toMatchObject({
+            deactivatedAt: expect.any(Date),
+        });
+        await expect(service.setDeactivated({ id: max.id, isDeactivated: false }, superAdmin)).resolves.toMatchObject({ deactivatedAt: null });
+    });
+
+    it("refuses everyone else, admins included", async () => {
+        const admin = Object.assign(createUser("max@plannr.localhost"), { isAdmin: true });
+        await expect(createService(admin).setDeactivated({ id: admin.id, isDeactivated: true }, admin)).rejects.toThrow(ForbiddenException);
+    });
+
+    it("does not deactivate the super-admin", async () => {
+        await expect(createService(superAdmin).setDeactivated({ id: superAdmin.id, isDeactivated: true }, superAdmin)).rejects.toThrow(
+            BadRequestException,
+        );
     });
 });
 

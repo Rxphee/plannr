@@ -1,5 +1,7 @@
 import "server-only";
 
+import { redirect } from "next/navigation";
+
 import { apiFetch } from "./apiFetch";
 
 // The values of an input error, e.g. the key that is already taken
@@ -40,6 +42,9 @@ export async function graphQLFetch<TData, TVariables extends Record<string, unkn
         body: JSON.stringify({ query, variables }),
     });
     const { data, errors } = (await response.json()) as GraphQLResponse<TData>;
+    if (errors?.some(({ extensions }) => extensions?.code === "UNAUTHENTICATED")) {
+        redirect("/auth/session-ended");
+    }
     if (errors?.length || !data) {
         throw new GraphQLFetchError(
             errors?.map(({ message }) => message).join("\n") ?? `GraphQL request failed with status ${response.status}`,

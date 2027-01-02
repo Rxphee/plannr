@@ -1,8 +1,9 @@
 import { ArgsType, Field, ID } from "@nestjs/graphql";
+import { SEARCH_MAX_LENGTH } from "@src/common/input-limits.js";
 import { PaginationArgs } from "@src/common/pagination.args.js";
 import { trim } from "@src/common/trim.js";
 import { Transform, Type } from "class-transformer";
-import { IsOptional, IsString, IsUUID, ValidateNested } from "class-validator";
+import { IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from "class-validator";
 
 import { EpicSort } from "../epic-sort.js";
 
@@ -15,6 +16,7 @@ export class EpicsArgs extends PaginationArgs {
     @IsOptional()
     @Transform(trim)
     @IsString()
+    @MaxLength(SEARCH_MAX_LENGTH)
     @Field({ nullable: true, description: "Part of the name" })
     search?: string;
 

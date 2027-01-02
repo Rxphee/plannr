@@ -15,8 +15,12 @@ import { API_TOKEN_EXPIRIES, type ApiTokenExpiry, DEFAULT_API_TOKEN_EXPIRY, expi
 import { API_TOKEN_NAME_MAX_LENGTH } from "./apiTokenValidation";
 import { CreatedApiToken } from "./CreatedApiToken";
 
+const API_TOKEN_ACCESSES = ["readWrite", "readOnly"] as const;
+type ApiTokenAccess = (typeof API_TOKEN_ACCESSES)[number];
+
 interface ApiTokenFormValues {
     name: string;
+    access: ApiTokenAccess;
     expiry: ApiTokenExpiry;
 }
 
@@ -40,8 +44,8 @@ function CreateApiTokenContent({ onDone }: { onDone: () => void }) {
     const tCommon = useTranslations("common");
     const [token, setToken] = useState<string>();
 
-    const handleSubmit = async ({ name, expiry }: ApiTokenFormValues) => {
-        const { error, token: createdToken } = await createApiToken({ name, expiresAt: expiresAtOf(expiry) });
+    const handleSubmit = async ({ name, access, expiry }: ApiTokenFormValues) => {
+        const { error, token: createdToken } = await createApiToken({ name, isReadOnly: access === "readOnly", expiresAt: expiresAtOf(expiry) });
         if (!createdToken) {
             return { [FORM_ERROR]: error };
         }
@@ -53,7 +57,11 @@ function CreateApiTokenContent({ onDone }: { onDone: () => void }) {
     }
 
     return (
-        <FinalForm<ApiTokenFormValues> onSubmit={handleSubmit} initialValues={{ expiry: DEFAULT_API_TOKEN_EXPIRY }} className="grid gap-4">
+        <FinalForm<ApiTokenFormValues>
+            onSubmit={handleSubmit}
+            initialValues={{ access: "readWrite", expiry: DEFAULT_API_TOKEN_EXPIRY }}
+            className="grid gap-4"
+        >
             {({ submitting }) => (
                 <>
                     <DialogHeader>
@@ -61,6 +69,12 @@ function CreateApiTokenContent({ onDone }: { onDone: () => void }) {
                         <DialogDescription>{t("createDescription")}</DialogDescription>
                     </DialogHeader>
                     <TextField name="name" label={tCommon("name")} required maxLength={API_TOKEN_NAME_MAX_LENGTH} />
+                    <SelectField
+                        name="access"
+                        label={t("access")}
+                        options={API_TOKEN_ACCESSES.map((access) => ({ value: access, label: t(access) }))}
+                        required
+                    />
                     <SelectField
                         name="expiry"
                         label={t("expiresAfter")}

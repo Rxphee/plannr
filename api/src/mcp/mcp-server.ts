@@ -4,6 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { HttpException, Logger } from "@nestjs/common";
+import { LIST_MAX_SIZE, SEARCH_MAX_LENGTH } from "@src/common/input-limits.js";
 import { MAX_PAGE_SIZE } from "@src/common/pagination.args.js";
 import { SortDirection } from "@src/common/sort.js";
 import { EpicSortField } from "@src/epics/epic-sort.js";
@@ -27,7 +28,7 @@ const pagination = {
     offset: z.number().int().min(0).optional(),
     limit: z.number().int().min(1).max(MAX_PAGE_SIZE).optional().describe("Default 25"),
 };
-const labelNames = z.array(z.string()).optional();
+const labelNames = z.array(z.string()).max(LIST_MAX_SIZE).optional();
 const dueDate = z.string().nullable().optional().describe("YYYY-MM-DD, null removes it");
 const assignee = z.string().describe('"me", email or full name of a project member');
 const direction = (defaults: string) => z.enum(SortDirection).optional().describe(`Needs sort. Default ${defaults}`);
@@ -41,12 +42,14 @@ interface McpRequest {
     body: unknown;
     tools: McpToolsService;
     user: User;
+    // Offers only the tools that change nothing
+    isReadOnly: boolean;
 }
 
 // Stateless: every request gets its own server and transport, so nothing is kept between requests and the tools act as the user of the request.
 // Answers are plain JSON instead of an event stream, the tools are quick and send no progress.
-export async function handleMcpRequest({ request, response, body, tools, user }: McpRequest): Promise<void> {
-    const server = createMcpServer(tools, user);
+export async function handleMcpRequest({ request, response, body, tools, user, isReadOnly }: McpRequest): Promise<void> {
+    const server = createMcpServer({ tools, user, isReadOnly });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     response.on("close", () => {
         void transport.close();
@@ -56,7 +59,7 @@ export async function handleMcpRequest({ request, response, body, tools, user }:
     await transport.handleRequest(request, response, body);
 }
 
-function createMcpServer(tools: McpToolsService, user: User): McpServer {
+function createMcpServer({ tools, user, isReadOnly }: Pick<McpRequest, "tools" | "user" | "isReadOnly">): McpServer {
     const server = new McpServer(
         { name: "plannr", version: "1.0.0" },
         { instructions: "Plannr is an issue tracker: projects (key like WEB) contain epics, which group issues (key like WEB-12)." },
@@ -67,8 +70,8 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
         {
             description: "List projects, by name unless sorted. Line: key · status · name",
             inputSchema: {
-                statuses: z.array(z.enum(ProjectStatus)).optional().describe("Default active and paused"),
-                search: z.string().optional().describe("Part of name or key"),
+                statuses: z.array(z.enum(ProjectStatus)).max(LIST_MAX_SIZE).optional().describe("Default active and paused"),
+                search: z.string().max(SEARCH_MAX_LENGTH).optional().describe("Part of name or key"),
                 sort: z.enum(ProjectSortField).optional(),
                 direction: direction("asc, desc for dates"),
                 ...pagination,
@@ -84,7 +87,7 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
             description: "List the epics of a project, General first, then by name unless sorted. Line: name · done/total issues · id",
             inputSchema: {
                 project: projectKey,
-                search: z.string().optional().describe("Part of the name"),
+                search: z.string().max(SEARCH_MAX_LENGTH).optional().describe("Part of the name"),
                 sort: z.enum(EpicSortField).optional(),
                 direction: direction("asc, desc for dates"),
                 ...pagination,
@@ -94,7 +97,7 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
         async (args) => runTool(() => tools.listEpics(args, user)),
     );
 
-    server.registerTool(
+    const createEpic = server.registerTool(
         "create_epic",
         {
             description: "Create an epic, which groups the issues of a feature or topic",
@@ -104,7 +107,7 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
         async (args) => runTool(() => tools.createEpic(args, user)),
     );
 
-    server.registerTool(
+    const updateEpic = server.registerTool(
         "update_epic",
         {
             description: "Rename an epic or change its description. Only the given fields change",
@@ -132,11 +135,11 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
                         "Open issues only. focus: high priority, due: soonest first, pullRequests: with a PR link, assignedToMe: assigned to you",
                     ),
                 epic: epic.optional(),
-                statuses: z.array(z.enum(IssueStatus)).optional().describe("Default todo and inProgress, none with a view"),
-                types: z.array(z.enum(IssueType)).optional(),
-                priorities: z.array(z.enum(IssuePriority)).optional(),
+                statuses: z.array(z.enum(IssueStatus)).max(LIST_MAX_SIZE).optional().describe("Default todo and inProgress, none with a view"),
+                types: z.array(z.enum(IssueType)).max(LIST_MAX_SIZE).optional(),
+                priorities: z.array(z.enum(IssuePriority)).max(LIST_MAX_SIZE).optional(),
                 labels: labelNames.describe("Label names, any of them"),
-                search: z.string().optional().describe("Part of the title, or an issue number"),
+                search: z.string().max(SEARCH_MAX_LENGTH).optional().describe("Part of the title, or an issue number"),
                 sort: z.enum(IssueSortField).optional().describe("priority: high first, dueDate: soonest first, without a due date last"),
                 direction: direction("desc, asc for title and dueDate"),
                 ...pagination,
@@ -156,7 +159,7 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
         async (args) => runTool(() => tools.getIssue(args, user)),
     );
 
-    server.registerTool(
+    const createIssue = server.registerTool(
         "create_issue",
         {
             description: "Create an issue, in the epic General unless another is given",
@@ -176,7 +179,7 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
         async (args) => runTool(() => tools.createIssue(args, user)),
     );
 
-    server.registerTool(
+    const updateIssue = server.registerTool(
         "update_issue",
         {
             description: "Change an issue. Only the given fields change",
@@ -190,8 +193,8 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
                 priority: z.enum(IssuePriority).optional(),
                 dueDate,
                 description: z.string().optional().describe("Markdown, replaces the old one"),
-                addLinks: z.array(z.string()).optional().describe("URLs, e.g. a GitHub pull request"),
-                removeLinks: z.array(z.string()).optional().describe("URLs"),
+                addLinks: z.array(z.string()).max(LIST_MAX_SIZE).optional().describe("URLs, e.g. a GitHub pull request"),
+                removeLinks: z.array(z.string()).max(LIST_MAX_SIZE).optional().describe("URLs"),
                 addLabels: labelNames.describe("Label names"),
                 removeLabels: labelNames,
             },
@@ -201,7 +204,7 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
     );
 
     // Without a storage the tool would only fail, so agents do not see it
-    if (tools.canUploadImages) {
+    if (!isReadOnly && tools.canUploadImages) {
         server.registerTool(
             "upload_image",
             {
@@ -215,6 +218,12 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
             },
             async (args) => runTool(() => tools.uploadImage(args, user)),
         );
+    }
+
+    if (isReadOnly) {
+        for (const tool of [createEpic, updateEpic, createIssue, updateIssue]) {
+            tool.remove();
+        }
     }
 
     return server;

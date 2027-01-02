@@ -15,6 +15,11 @@ type ApiToken {
   expiresAt: DateTime
   id: ID!
 
+  """
+  Whether the token can only read, through GraphQL, the export and MCP alike
+  """
+  isReadOnly: Boolean!
+
   """Accurate to a minute"""
   lastUsedAt: DateTime
 
@@ -30,6 +35,9 @@ type ApiToken {
 input CreateApiTokenInput {
   """Without a date the token stays valid until it is revoked"""
   expiresAt: DateTime
+
+  """For tools that only need to read"""
+  isReadOnly: Boolean! = false
   name: String!
 }
 
@@ -319,6 +327,11 @@ type Mutation {
 
   """Appoints or removes an admin, only for the super-admin"""
   setUserAdmin(id: ID!, isAdmin: Boolean!): User!
+
+  """
+  Keeps a user from logging in or lets them in again, only for the super-admin
+  """
+  setUserDeactivated(id: ID!, isDeactivated: Boolean!): User!
   updateEpic(id: ID!, input: UpdateEpicInput!): Epic!
   updateIssue(id: ID!, input: UpdateIssueInput!): Issue!
   updateLabel(id: ID!, input: UpdateLabelInput!): Label!
@@ -418,7 +431,6 @@ type ProjectMember {
   """
   assignedIssueCount: Int!
   createdAt: DateTime!
-  project: Project!
   role: ProjectMemberRole!
   updatedAt: DateTime!
   user: User!
@@ -602,7 +614,7 @@ type User {
   id: ID!
 
   """
-  The role in the whole instance; the super-admin comes from SUPER_ADMIN_EMAILS
+  The role in the whole instance; the super-admin comes from the configuration of the API
   """
   instanceRole: InstanceRole!
 
@@ -610,6 +622,9 @@ type User {
   Appointed by the super-admin, who has admin rights without it (see instanceRole)
   """
   isAdmin: Boolean!
+
+  """Whether the super-admin keeps the user from logging in"""
+  isDeactivated: Boolean!
   lastName: String!
   updatedAt: DateTime!
 }

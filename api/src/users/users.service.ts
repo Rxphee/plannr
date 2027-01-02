@@ -51,11 +51,27 @@ export class UsersService {
         if (this.instanceRoles.isSuperAdmin(user)) {
             throw new UserError(
                 "superAdminAlwaysAdmin",
-                `${user.firstName} ${user.lastName} is super-admin through SUPER_ADMIN_EMAILS and always has admin rights`,
+                `${user.firstName} ${user.lastName} is super-admin through the configuration and always has admin rights`,
                 { name: `${user.firstName} ${user.lastName}` },
             );
         }
         user.isAdmin = isAdmin;
+        await this.entityManager.flush();
+        return user;
+    }
+
+    async setDeactivated({ id, isDeactivated }: { id: string; isDeactivated: boolean }, actingUser: User): Promise<User> {
+        if (!this.instanceRoles.isSuperAdmin(actingUser)) {
+            throw new ForbiddenException("Only the super-admin can deactivate users");
+        }
+        const user = await this.entityManager.findOne(User, id);
+        if (!user) {
+            throw new NotFoundException("The user does not exist");
+        }
+        if (isDeactivated && this.instanceRoles.isSuperAdmin(user)) {
+            throw new UserError("superAdminNotDeactivatable", "The super-admin cannot be deactivated");
+        }
+        user.deactivatedAt = isDeactivated ? new Date() : null;
         await this.entityManager.flush();
         return user;
     }
@@ -85,7 +101,6 @@ export class UsersService {
             }
             const concurrentlyCreatedUser = await this.findByOidcSubject(identity.oidcSubject);
             if (!concurrentlyCreatedUser) {
-                // e.g. another account uses the same email address
                 throw error;
             }
             return concurrentlyCreatedUser;

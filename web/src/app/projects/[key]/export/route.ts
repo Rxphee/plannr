@@ -1,3 +1,4 @@
+import { PROJECT_KEY_PATTERN } from "@src/app/projects/projectValidation";
 import { apiFetch } from "@src/util/apiFetch";
 
 const PASSED_ON_HEADERS = ["content-type", "content-length", "content-disposition", "cache-control"];
@@ -5,7 +6,10 @@ const PASSED_ON_HEADERS = ["content-type", "content-length", "content-dispositio
 // The export of the project (a ZIP with project.json and the images), downloaded from the API with the user's access token
 export async function GET(_request: Request, { params }: RouteContext<"/projects/[key]/export">) {
     const { key } = await params;
-    const response = await apiFetch(`/projects/${encodeURIComponent(key)}/export`);
+    if (!PROJECT_KEY_PATTERN.test(key)) {
+        return new Response(null, { status: 404 });
+    }
+    const response = await apiFetch(`/projects/${key}/export`);
     if (!response.ok) {
         return new Response(null, { status: response.status });
     }

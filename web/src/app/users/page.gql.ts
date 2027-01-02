@@ -11,6 +11,7 @@ export const usersPageQuery = gql`
                 lastName
                 email
                 instanceRole
+                isDeactivated
             }
         }
     }
