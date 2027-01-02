@@ -1,6 +1,6 @@
 // Like the API (detectImageType and MAX_IMAGE_SIZE in api/src/images/image-type.ts), which checks them again
 export const SUPPORTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+export const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
 export type ImageUploadError = "tooLarge" | "typeNotSupported" | "forbidden" | "failed";
 

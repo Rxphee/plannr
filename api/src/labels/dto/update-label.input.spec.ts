@@ -17,6 +17,8 @@ describe("UpdateLabelInput", () => {
         ["name", { name: " " }],
         ["name", { name: "a".repeat(31) }],
         ["color", { color: "purple" }],
+        ["name", { name: null }],
+        ["color", { color: null }],
     ])("rejects an invalid %s", (property, data) => {
         expect(validate(data)).toEqual([property]);
     });

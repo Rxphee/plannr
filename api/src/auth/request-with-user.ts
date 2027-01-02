@@ -9,6 +9,8 @@ import type { User } from "@src/users/user.entity.js";
 export type RequestWithUser = {
     headers: IncomingHttpHeaders;
     user?: User;
+    // The running or finished login of the request
+    login?: Promise<User>;
     // Set when an API token logged the user in
     apiToken?: ApiToken;
 };

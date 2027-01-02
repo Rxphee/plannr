@@ -21,6 +21,10 @@ describe("UpdateIssueInput", () => {
         expect(validate({ assigneeId: null })).toEqual([]);
     });
 
+    it.each(["epicId", "title", "type", "status", "priority", "labelIds", "description"])("rejects null for %s", (property) => {
+        expect(validate({ [property]: null })).toEqual([property]);
+    });
+
     it("accepts an empty list to remove all labels", () => {
         expect(validate({ labelIds: [] })).toEqual([]);
     });

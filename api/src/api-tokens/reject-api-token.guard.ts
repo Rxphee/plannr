@@ -1,8 +1,8 @@
 import { type CanActivate, type ExecutionContext, ForbiddenException, Injectable } from "@nestjs/common";
 import { getRequest } from "@src/auth/request-with-user.js";
 
-// Keeps API tokens away from what a leaked token must not do: managing tokens, so it cannot create new ones that outlive its revocation,
-// and appointing admins, so it cannot hand out admin rights
+// Keeps API tokens away from what a leaked token must not do: managing tokens, admins and project members,
+// so it cannot hand out an access that outlives its revocation
 @Injectable()
 export class RejectApiTokenGuard implements CanActivate {
     canActivate(context: ExecutionContext): boolean {

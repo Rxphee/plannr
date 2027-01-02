@@ -1,16 +1,18 @@
 "use client";
 
+import { Badge } from "@src/components/ui/Badge";
+import { Button } from "@src/components/ui/Button";
 import { Switch } from "@src/components/ui/Switch";
 import { UserAvatar } from "@src/components/UserAvatar";
 import type { GQLInstanceRole } from "@src/graphql.generated";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
-import { setUserAdmin } from "./actions";
+import { setUserAdmin, setUserDeactivated } from "./actions";
 import { InstanceRoleBadge } from "./InstanceRoleBadge";
 
 interface UserListProps {
-    users: { id: string; firstName: string; lastName: string; email: string; instanceRole: GQLInstanceRole }[];
+    users: { id: string; firstName: string; lastName: string; email: string; instanceRole: GQLInstanceRole; isDeactivated: boolean }[];
 }
 
 export function UserList({ users }: UserListProps) {
@@ -21,6 +23,13 @@ export function UserList({ users }: UserListProps) {
     const changeAdmin = (id: string, isAdmin: boolean) => {
         startTransition(async () => {
             const result = await setUserAdmin({ id, isAdmin });
+            setError(result.error);
+        });
+    };
+
+    const changeDeactivated = (id: string, isDeactivated: boolean) => {
+        startTransition(async () => {
+            const result = await setUserDeactivated({ id, isDeactivated });
             setError(result.error);
         });
     };
@@ -39,9 +48,21 @@ export function UserList({ users }: UserListProps) {
                                 <span className="flex min-w-0 items-center gap-2">
                                     <span className="truncate text-sm font-medium">{name}</span>
                                     <InstanceRoleBadge role={user.instanceRole} />
+                                    {user.isDeactivated && <Badge variant="destructive">{t("deactivated")}</Badge>}
                                 </span>
                                 <span className="text-muted-foreground truncate text-sm">{user.email}</span>
                             </div>
+                            {!isSuperAdmin && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={pending}
+                                    aria-label={t(user.isDeactivated ? "reactivateUser" : "deactivateUser", { name })}
+                                    onClick={() => changeDeactivated(user.id, !user.isDeactivated)}
+                                >
+                                    {t(user.isDeactivated ? "reactivate" : "deactivate")}
+                                </Button>
+                            )}
                             <label
                                 className="text-muted-foreground flex shrink-0 items-center gap-2 text-sm"
                                 title={isSuperAdmin ? t("superAdminAlwaysAdmin") : undefined}

@@ -1,3 +1,4 @@
+import { ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import { exportJWK, generateKeyPair, type JWK, type JWTPayload, SignJWT } from "jose";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,9 +26,12 @@ function createToken(payload: JWTPayload = {}, { key = signingKey, expiresIn = "
         .sign(key);
 }
 
-function stubIdentityProvider(discovery: Record<string, unknown> = {}) {
+function stubIdentityProvider(discovery: Record<string, unknown> = {}, failure?: { path: string; status: number }) {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
         const url = input instanceof Request ? input.url : input.toString();
+        if (failure && url === `${issuer}${failure.path}`) {
+            return new Response(null, { status: failure.status });
+        }
         switch (url) {
             case `${issuer}/.well-known/openid-configuration`:
                 return Response.json({ issuer, jwks_uri: `${issuer}/keys`, userinfo_endpoint: `${issuer}/userinfo`, ...discovery });
@@ -94,6 +98,40 @@ describe("OidcIssuer", () => {
         stubIdentityProvider();
         const token = await createToken({ sub: undefined });
         await expect(oidcIssuer.verifyAccessToken(token)).rejects.toThrow(/subject/);
+    });
+
+    it("rejects a token without expiration", async () => {
+        stubIdentityProvider();
+        const token = await new SignJWT({ sub: "user-1", iss: issuer, aud: audience })
+            .setProtectedHeader({ alg: "RS256", kid: "key-1" })
+            .sign(signingKey);
+        await expect(oidcIssuer.verifyAccessToken(token)).rejects.toThrow(/exp/);
+    });
+
+    it("takes only tokens of its client if one is set", async () => {
+        stubIdentityProvider();
+        const webIssuer = new OidcIssuer({ issuer, audience, clientId: "web" });
+        await expect(webIssuer.verifyAccessToken(await createToken({ client_id: "web" }))).resolves.toMatchObject({ sub: "user-1" });
+        await expect(webIssuer.verifyAccessToken(await createToken({ azp: "web" }))).resolves.toMatchObject({ sub: "user-1" });
+        await expect(webIssuer.verifyAccessToken(await createToken({ client_id: "other", azp: "web" }))).rejects.toThrow(/another client/);
+        await expect(webIssuer.verifyAccessToken(await createToken())).rejects.toThrow(/another client/);
+    });
+
+    it("tells an unreachable identity provider apart from an invalid token", async () => {
+        const token = await createToken();
+        vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
+        await expect(oidcIssuer.verifyAccessToken(token)).rejects.toThrow(ServiceUnavailableException);
+
+        stubIdentityProvider({}, { path: "/keys", status: 502 });
+        await expect(oidcIssuer.verifyAccessToken(token)).rejects.toThrow(ServiceUnavailableException);
+    });
+
+    it.each([
+        [401, UnauthorizedException],
+        [502, ServiceUnavailableException],
+    ])("answers status %i of the userinfo endpoint with the matching error", async (status, expectedError) => {
+        stubIdentityProvider({}, { path: "/userinfo", status });
+        await expect(oidcIssuer.fetchUserInfo(await createToken())).rejects.toThrow(expectedError);
     });
 
     it("refuses an identity provider that calls itself differently", async () => {

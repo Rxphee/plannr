@@ -33,6 +33,16 @@ describe("createConfig", () => {
         expect(() => createConfig({ ...environment, SUPER_ADMIN_EMAILS: "ada@plannr.localhost, ada" })).toThrow(/SUPER_ADMIN_EMAILS/);
     });
 
+    it("reads the super-admin subjects unchanged", () => {
+        expect(createConfig({ ...environment, SUPER_ADMIN_SUBJECTS: "Abc-1, 2," }).superAdminSubjects).toEqual(["Abc-1", "2"]);
+        expect(createConfig(environment).superAdminSubjects).toEqual([]);
+    });
+
+    it("counts an empty OIDC_CLIENT_ID as not set", () => {
+        expect(createConfig({ ...environment, OIDC_CLIENT_ID: "" }).oidc.clientId).toBeUndefined();
+        expect(createConfig({ ...environment, OIDC_CLIENT_ID: "web" }).oidc.clientId).toBe("web");
+    });
+
     it("allows an origin only if the whole of it matches, also without anchors", () => {
         const { corsAllowedOrigin } = createConfig({ ...environment, CORS_ALLOWED_ORIGIN: "https://plannr\\.example\\.com|http://localhost:3000" });
         expect(corsAllowedOrigin.test("https://plannr.example.com")).toBe(true);

@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
 
 import { EntityManager } from "@mikro-orm/postgresql";
-import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { Epic } from "@src/epics/entities/epic.entity.js";
 import { epicOrder } from "@src/epics/epic-sort.js";
 import type { Image } from "@src/images/entities/image.entity.js";
@@ -24,6 +24,8 @@ export interface ProjectArchive {
 
 @Injectable()
 export class ProjectExportService {
+    private readonly logger = new Logger(ProjectExportService.name);
+
     constructor(
         private readonly entityManager: EntityManager,
         private readonly projectsService: ProjectsService,
@@ -35,10 +37,17 @@ export class ProjectExportService {
     async createArchive(key: string, user: User): Promise<ProjectArchive> {
         const { projectExport, images } = await this.exportProject(key, user);
         const readContent = (image: Image) => this.imagesService.readContent(image);
+        const logger = this.logger;
         async function* entries(): AsyncGenerator<ZipEntry> {
             yield { name: PROJECT_FILE_NAME, content: Buffer.from(JSON.stringify(projectExport, null, 4)), shouldCompress: true };
             for (const image of images) {
-                yield { name: imageFileName(image), content: await readContent(image) };
+                const content = await readContent(image);
+                if (content) {
+                    yield { name: imageFileName(image), content };
+                } else {
+                    // The rest of the project is still worth a backup
+                    logger.warn(`The export of ${key} lacks the image ${image.id}, which is missing in the storage`);
+                }
             }
         }
         return { fileName: projectExportFileName(projectExport), content: Readable.from(zipEntries(entries())) };

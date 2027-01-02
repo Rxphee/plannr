@@ -13,6 +13,7 @@ export type UserErrorReason =
     | "labelNotFound"
     | "labelNameTaken"
     | "superAdminAlwaysAdmin"
+    | "superAdminNotDeactivatable"
     | "issueLinkExists"
     | "epicNotInProject"
     | "defaultEpicNotDeletable"

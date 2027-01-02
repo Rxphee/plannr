@@ -81,4 +81,15 @@ describe("ProjectExportService.createArchive", () => {
         expect(JSON.parse(strFromU8(files["project.json"]))).toMatchObject({ images: [{ id: IMAGE_ID, file: `images/${IMAGE_ID}.png` }] });
         expect(files[`images/${IMAGE_ID}.png`]).toEqual(png);
     });
+
+    it("exports the rest when an image is missing in the storage", async () => {
+        const project = Object.assign(new Project(), { key: "WEB", createdBy: loadedUser, createdAt: new Date("2026-10-29T08:00:00Z") });
+        const image = Object.assign(new Image(), { id: IMAGE_ID, contentType: "image/png" as const, size: png.byteLength, uploadedBy: loadedUser });
+        const { service, imagesService } = createService({ project, canManage: true, visibleImages: [image] });
+        imagesService.readContent.mockResolvedValue(null);
+
+        const { content } = await service.createArchive("WEB", user);
+
+        expect(Object.keys(unzipSync(new Uint8Array(await buffer(content))))).toEqual(["project.json"]);
+    });
 });

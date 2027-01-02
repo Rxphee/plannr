@@ -43,6 +43,7 @@ export const projectSettingsUsersQuery = gql`
                 firstName
                 lastName
                 instanceRole
+                isDeactivated
             }
         }
     }
