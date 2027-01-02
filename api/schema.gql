@@ -418,7 +418,6 @@ type ProjectMember {
   """
   assignedIssueCount: Int!
   createdAt: DateTime!
-  project: Project!
   role: ProjectMemberRole!
   updatedAt: DateTime!
   user: User!

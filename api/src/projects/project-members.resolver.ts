@@ -5,7 +5,6 @@ import { User } from "@src/users/user.entity.js";
 
 import { AddProjectMembersInput } from "./dto/add-project-members.input.js";
 import { ProjectMemberInput } from "./dto/project-member.input.js";
-import { Project } from "./entities/project.entity.js";
 import { ProjectMember } from "./entities/project-member.entity.js";
 import { ProjectsService } from "./projects.service.js";
 
@@ -31,11 +30,6 @@ export class ProjectMembersResolver {
     ): Promise<boolean> {
         await this.projectsService.removeMember(projectId, userId, user);
         return true;
-    }
-
-    @ResolveField(() => Project)
-    async project(@Parent() member: ProjectMember): Promise<Project> {
-        return member.project.loadOrFail();
     }
 
     @ResolveField(() => User)

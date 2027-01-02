@@ -1,4 +1,5 @@
 import { Field, ID, InputType } from "@nestjs/graphql";
+import { DESCRIPTION_MAX_LENGTH } from "@src/common/input-limits.js";
 import { trim } from "@src/common/trim.js";
 import { Transform } from "class-transformer";
 import { IsNotEmpty, IsString, IsUUID, MaxLength } from "class-validator";
@@ -20,6 +21,7 @@ export class CreateEpicInput {
 
     @Transform(trim)
     @IsString()
+    @MaxLength(DESCRIPTION_MAX_LENGTH)
     @Field({ defaultValue: "", description: "Markdown" })
     description: string;
 }
