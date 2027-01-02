@@ -33,6 +33,16 @@ describe("createConfig", () => {
         expect(() => createConfig({ ...environment, SUPER_ADMIN_EMAILS: "ada@plannr.localhost, ada" })).toThrow(/SUPER_ADMIN_EMAILS/);
     });
 
+    it("reads the super-admin subjects unchanged", () => {
+        expect(createConfig({ ...environment, SUPER_ADMIN_SUBJECTS: "Abc-1, 2," }).superAdminSubjects).toEqual(["Abc-1", "2"]);
+        expect(createConfig(environment).superAdminSubjects).toEqual([]);
+    });
+
+    it("counts an empty OIDC_CLIENT_ID as not set", () => {
+        expect(createConfig({ ...environment, OIDC_CLIENT_ID: "" }).oidc.clientId).toBeUndefined();
+        expect(createConfig({ ...environment, OIDC_CLIENT_ID: "web" }).oidc.clientId).toBe("web");
+    });
+
     describe("storage", () => {
         const storageEnvironment = {
             S3_ENDPOINT: "http://localhost:3900",

@@ -32,7 +32,8 @@ export class User {
     @IsNotEmpty()
     lastName: string;
 
-    @Property({ unique: true })
+    // Not unique: an account at the identity provider with the address of another user must not keep that user from logging in
+    @Property()
     @Field()
     @IsEmail()
     email: string;

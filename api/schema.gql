@@ -602,7 +602,7 @@ type User {
   id: ID!
 
   """
-  The role in the whole instance; the super-admin comes from SUPER_ADMIN_EMAILS
+  The role in the whole instance; the super-admin comes from the configuration of the API
   """
   instanceRole: InstanceRole!
 

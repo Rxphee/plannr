@@ -14,8 +14,11 @@ export function createConfig(processEnv: NodeJS.ProcessEnv) {
         oidc: {
             issuer: envVars.OIDC_ISSUER,
             audience: envVars.OIDC_AUDIENCE,
+            // An empty variable counts as not set
+            clientId: envVars.OIDC_CLIENT_ID || undefined,
         },
-        superAdminEmails: envVars.SUPER_ADMIN_EMAILS ?? [],
+        superAdminEmails: envVars.SUPER_ADMIN_EMAILS?.map((email) => email.toLowerCase()) ?? [],
+        superAdminSubjects: envVars.SUPER_ADMIN_SUBJECTS ?? [],
         storage: createStorageConfig(processEnv),
     };
 }

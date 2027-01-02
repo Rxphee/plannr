@@ -1,8 +1,8 @@
-import { UnauthorizedException } from "@nestjs/common";
+import { ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
 import type { User } from "@src/users/user.entity.js";
 import type { UsersService } from "@src/users/users.service.js";
 import { errors } from "jose";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RequestWithUser } from "../request-with-user.js";
 import { OidcAuthStrategy } from "./oidc-auth.strategy.js";
@@ -23,7 +23,7 @@ describe("OidcAuthStrategy", () => {
 
     beforeEach(() => {
         issuer = {
-            verifyAccessToken: vi.fn().mockResolvedValue({ sub: "user-1", jti: "token-1" }),
+            verifyAccessToken: vi.fn().mockResolvedValue({ sub: "user-1" }),
             fetchUserInfo: vi.fn().mockResolvedValue(userInfo),
         };
         usersService = { findByOidcSubject: vi.fn().mockResolvedValue(user), syncIdentity: vi.fn().mockResolvedValue(user) };
@@ -77,9 +77,35 @@ describe("OidcAuthStrategy", () => {
         expect(usersService.syncIdentity).toHaveBeenCalledTimes(1);
         expect(usersService.findByOidcSubject).toHaveBeenCalledWith("user-1");
 
-        issuer.verifyAccessToken.mockResolvedValue({ sub: "user-1", jti: "token-2" });
-        await strategy.authenticate(request(`Bearer ${accessToken}`));
+        await strategy.authenticate(request("Bearer another.access.token"));
         expect(usersService.syncIdentity).toHaveBeenCalledTimes(2);
+    });
+
+    describe("five minutes after the last sync", () => {
+        beforeEach(async () => {
+            vi.useFakeTimers();
+            await strategy.authenticate(request(`Bearer ${accessToken}`));
+            vi.advanceTimersByTime(5 * 60_000);
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it("syncs the claims again", async () => {
+            await strategy.authenticate(request(`Bearer ${accessToken}`));
+            expect(usersService.syncIdentity).toHaveBeenCalledTimes(2);
+        });
+
+        it("logs out a user the identity provider does not accept anymore", async () => {
+            issuer.fetchUserInfo.mockRejectedValue(new UnauthorizedException());
+            await expect(strategy.authenticate(request(`Bearer ${accessToken}`))).rejects.toThrow(UnauthorizedException);
+        });
+
+        it("keeps the user logged in while the identity provider cannot be reached", async () => {
+            issuer.fetchUserInfo.mockRejectedValue(new ServiceUnavailableException());
+            await expect(strategy.authenticate(request(`Bearer ${accessToken}`))).resolves.toBe(user);
+        });
     });
 
     it("syncs again if the user is gone", async () => {

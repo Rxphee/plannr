@@ -22,7 +22,7 @@
         "notAMember": "Der Benutzer ist kein Mitglied des Projekts.",
         "projectKeyTaken": "Der Key {key} ist schon an ein anderes Projekt vergeben.",
         "projectNotArchived": "Nur archivierte Projekte lassen sich löschen.",
-        "superAdminAlwaysAdmin": "{name} ist über SUPER_ADMIN_EMAILS Super-Admin und hat immer Admin-Rechte.",
+        "superAdminAlwaysAdmin": "{name} ist über die Konfiguration Super-Admin und hat immer Admin-Rechte.",
         "userNotFound": "Einen der Benutzer gibt es nicht."
     },
     "apiTokens": {
