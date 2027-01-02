@@ -13,7 +13,7 @@ export async function checkStorage(storage: StorageService): Promise<void> {
     await storage.putObject({ key, body: content, contentType: "text/plain" });
     try {
         const storedContent = await storage.getObject(key);
-        if (Buffer.compare(storedContent, content) !== 0) {
+        if (!storedContent || Buffer.compare(storedContent, content) !== 0) {
             throw new Error("The S3 storage returned other content than was written");
         }
     } finally {

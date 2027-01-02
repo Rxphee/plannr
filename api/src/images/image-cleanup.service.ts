@@ -67,6 +67,14 @@ export class ImageCleanupService {
             const unusedImages = await entityManager.execute<{ id: string }[]>(UNUSED_IMAGES_QUERY, [MINIMUM_AGE_IN_HOURS]);
             const deletedIds: string[] = [];
             for (const { id } of unusedImages) {
+                // Someone may have linked to it in a description while the images before it were deleted
+                const [stillUnusedImage] = await entityManager.execute<{ id: string }[]>(`${UNUSED_IMAGES_QUERY} and "id" = ?`, [
+                    MINIMUM_AGE_IN_HOURS,
+                    id,
+                ]);
+                if (!stillUnusedImage) {
+                    continue;
+                }
                 try {
                     await this.storage.deleteObject(imageStorageKey(id));
                     deletedIds.push(id);

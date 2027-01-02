@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, NoSuchKey, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import type { StorageConfig } from "@src/config/config.js";
 
 // Any S3-compatible storage. It is optional, so callers check isEnabled before they store anything.
@@ -29,13 +29,18 @@ export class StorageService {
         await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }));
     }
 
-    async getObject(key: string): Promise<Uint8Array> {
+    // Returns null if there is no such object
+    async getObject(key: string): Promise<Uint8Array | null> {
         const { client, bucket } = this.requireStorage();
-        const { Body: body } = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-        if (body === undefined) {
-            throw new Error(`The S3 object ${key} has no content`);
+        try {
+            const { Body: body } = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+            return body === undefined ? null : await body.transformToByteArray();
+        } catch (error) {
+            if (error instanceof NoSuchKey) {
+                return null;
+            }
+            throw error;
         }
-        return body.transformToByteArray();
     }
 
     async deleteObject(key: string): Promise<void> {

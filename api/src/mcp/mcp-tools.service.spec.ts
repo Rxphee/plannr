@@ -71,6 +71,7 @@ describe("McpToolsService", () => {
         labelsService as unknown as LabelsService,
         imagesService as unknown as ImagesService,
         { isEnabled: true } as StorageService,
+        { transactional: (work: () => Promise<unknown>) => work() } as unknown as EntityManager,
     );
 
     beforeEach(() => {
@@ -422,6 +423,7 @@ describe("McpToolsService with the real permission checks", () => {
             {} as LabelsService,
             {} as ImagesService,
             { isEnabled: false } as StorageService,
+            {} as EntityManager,
         );
 
         await expect(tools.createIssue({ project: "HOL", title: "Book the train" }, Object.assign(new User(), { isAdmin: true }))).rejects.toThrow(
