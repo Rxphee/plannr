@@ -13,6 +13,10 @@ async function bootstrap(): Promise<void> {
     const config = createConfig(process.env);
     const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config), { bodyParser: false });
 
+    if (!config.debug && !config.oidc.clientId) {
+        logger.warn("Set OIDC_CLIENT_ID, otherwise access tokens of every client with the audience OIDC_AUDIENCE can log in");
+    }
+
     app.setGlobalPrefix("api");
 
     useJsonBodyParser(app, { exclude: "/api/mcp" });

@@ -28,7 +28,9 @@ docker build -f web/Dockerfile -t plannr-web .
 | `CORS_ALLOWED_ORIGIN`                                                                           | A regular expression for the allowed origins, e.g. `^https://plannr\.example\.com$`                                                      |
 | `OIDC_ISSUER`                                                                                   | The URL of the identity provider, exactly as it names itself in its tokens                                                               |
 | `OIDC_AUDIENCE`                                                                                 | The audience of its access tokens                                                                                                        |
+| `OIDC_CLIENT_ID`                                                                                | Recommended, same as for the web app. The API then refuses access tokens of other clients with the same audience                         |
 | `SUPER_ADMIN_EMAILS`                                                                            | Comma-separated. Without it nobody can appoint admins. The identity provider has to mark the address as verified, so nobody can claim it |
+| `SUPER_ADMIN_SUBJECTS`                                                                          | Comma-separated user IDs (`sub` claims), in addition to `SUPER_ADMIN_EMAILS`. Unlike an address, an ID never passes to another account   |
 | `S3_*`                                                                                          | Optional, see [Image storage](#image-storage)                                                                                            |
 
 ### Web App
@@ -59,6 +61,7 @@ The provider needs:
 2. Add a web application with the authentication method "Code", which gives you the client ID and secret.
 3. Enter the redirect URIs from above and turn on the grant types Authorization Code and Refresh Token.
 4. Set the **auth token type to JWT**. With the default opaque tokens the API rejects every login.
+5. Decide who may sign in: with **Check authorization on authentication** turned on in the project, only users with a role in the project can. Otherwise every user of the Zitadel instance gets an account in Plannr.
 
 ## Reverse Proxy
 

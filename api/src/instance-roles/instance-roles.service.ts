@@ -10,17 +10,19 @@ export enum InstanceRole {
 registerEnumType(InstanceRole, { name: "InstanceRole" });
 
 // The one place that decides the roles of the whole instance, so the super-admin counts as admin in every check.
-// The super-admin comes from SUPER_ADMIN_EMAILS and cannot be taken away in Plannr, so nobody can lock them out.
+// The super-admin comes from SUPER_ADMIN_EMAILS or SUPER_ADMIN_SUBJECTS and cannot be taken away in Plannr, so nobody can lock them out.
 export class InstanceRolesService {
     private readonly superAdminEmails: Set<string>;
+    private readonly superAdminSubjects: Set<string>;
 
-    constructor(superAdminEmails: string[]) {
+    constructor(superAdminEmails: string[], superAdminSubjects: string[] = []) {
         this.superAdminEmails = new Set(superAdminEmails.map((email) => email.toLowerCase()));
+        this.superAdminSubjects = new Set(superAdminSubjects);
     }
 
-    // Only with a verified email address, otherwise anyone could become super-admin by entering the address at the identity provider
+    // By email only with a verified address, otherwise anyone could become super-admin by entering the address at the identity provider
     isSuperAdmin(user: User): boolean {
-        return user.isEmailVerified && this.superAdminEmails.has(user.email.toLowerCase());
+        return this.superAdminSubjects.has(user.oidcSubject) || (user.isEmailVerified && this.superAdminEmails.has(user.email.toLowerCase()));
     }
 
     // Admins see and manage all projects, users and labels
@@ -30,7 +32,13 @@ export class InstanceRolesService {
 
     // The same rule as hasAdminRights, as a query; emails are stored in lower case
     usersWithAdminRights(): FilterQuery<User> {
-        return { $or: [{ isAdmin: true }, { email: { $in: [...this.superAdminEmails] }, isEmailVerified: true }] };
+        return {
+            $or: [
+                { isAdmin: true },
+                { email: { $in: [...this.superAdminEmails] }, isEmailVerified: true },
+                { oidcSubject: { $in: [...this.superAdminSubjects] } },
+            ],
+        };
     }
 
     canAppointAdmins(user: User): boolean {
