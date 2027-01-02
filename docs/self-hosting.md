@@ -64,6 +64,8 @@ The provider needs:
 
 Put the web app behind a proxy with TLS. The browser never talks to the API directly, so the API only needs to be reachable from outside for AI agents (`/api/mcp`) and scripts with an API token.
 
+The web app sends its own `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options` and other security headers. The policy contains a nonce that changes with every request, so the proxy must not replace it with a fixed one.
+
 ## Image Storage
 
 Images in descriptions are stored in any S3-compatible storage, such as Garage, MinIO or AWS S3. Without `S3_ENDPOINT` the instance has no image uploads, and everything else works as usual.

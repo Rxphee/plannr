@@ -8,17 +8,27 @@ import {
     unsealSession,
     writeSessionCookies,
 } from "@src/auth/session";
+import { CONTENT_SECURITY_POLICY_HEADER, contentSecurityPolicy } from "@src/util/contentSecurityPolicy";
 import { type NextRequest, NextResponse } from "next/server";
+
+// Adds the Content-Security-Policy to every page, with a new nonce per request
+export async function proxy(request: NextRequest) {
+    const policy = contentSecurityPolicy({ nonce: crypto.randomUUID(), isDevelopment: process.env.NODE_ENV === "development" });
+    request.headers.set(CONTENT_SECURITY_POLICY_HEADER, policy);
+    const response = await authenticate(request);
+    response.headers.set(CONTENT_SECURITY_POLICY_HEADER, policy);
+    return response;
+}
 
 // Sends users without a session to the login and refreshes the access token before it expires.
 // Only the proxy can do the latter, as Server Components cannot set cookies.
-export async function proxy(request: NextRequest) {
+async function authenticate(request: NextRequest): Promise<NextResponse> {
     const session = await unsealSession(readSessionCookies(request.cookies));
     if (!session) {
         return redirectToLogin(request);
     }
     if (!needsRefresh(session)) {
-        return NextResponse.next();
+        return NextResponse.next({ request: { headers: request.headers } });
     }
 
     const refreshedSession = await refreshSession(session);
