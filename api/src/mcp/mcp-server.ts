@@ -42,12 +42,14 @@ interface McpRequest {
     body: unknown;
     tools: McpToolsService;
     user: User;
+    // Offers only the tools that change nothing
+    isReadOnly: boolean;
 }
 
 // Stateless: every request gets its own server and transport, so nothing is kept between requests and the tools act as the user of the request.
 // Answers are plain JSON instead of an event stream, the tools are quick and send no progress.
-export async function handleMcpRequest({ request, response, body, tools, user }: McpRequest): Promise<void> {
-    const server = createMcpServer(tools, user);
+export async function handleMcpRequest({ request, response, body, tools, user, isReadOnly }: McpRequest): Promise<void> {
+    const server = createMcpServer({ tools, user, isReadOnly });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     response.on("close", () => {
         void transport.close();
@@ -57,7 +59,7 @@ export async function handleMcpRequest({ request, response, body, tools, user }:
     await transport.handleRequest(request, response, body);
 }
 
-function createMcpServer(tools: McpToolsService, user: User): McpServer {
+function createMcpServer({ tools, user, isReadOnly }: Pick<McpRequest, "tools" | "user" | "isReadOnly">): McpServer {
     const server = new McpServer(
         { name: "plannr", version: "1.0.0" },
         { instructions: "Plannr is an issue tracker: projects (key like WEB) contain epics, which group issues (key like WEB-12)." },
@@ -95,7 +97,7 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
         async (args) => runTool(() => tools.listEpics(args, user)),
     );
 
-    server.registerTool(
+    const createEpic = server.registerTool(
         "create_epic",
         {
             description: "Create an epic, which groups the issues of a feature or topic",
@@ -105,7 +107,7 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
         async (args) => runTool(() => tools.createEpic(args, user)),
     );
 
-    server.registerTool(
+    const updateEpic = server.registerTool(
         "update_epic",
         {
             description: "Rename an epic or change its description. Only the given fields change",
@@ -157,7 +159,7 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
         async (args) => runTool(() => tools.getIssue(args, user)),
     );
 
-    server.registerTool(
+    const createIssue = server.registerTool(
         "create_issue",
         {
             description: "Create an issue, in the epic General unless another is given",
@@ -177,7 +179,7 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
         async (args) => runTool(() => tools.createIssue(args, user)),
     );
 
-    server.registerTool(
+    const updateIssue = server.registerTool(
         "update_issue",
         {
             description: "Change an issue. Only the given fields change",
@@ -202,7 +204,7 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
     );
 
     // Without a storage the tool would only fail, so agents do not see it
-    if (tools.canUploadImages) {
+    if (!isReadOnly && tools.canUploadImages) {
         server.registerTool(
             "upload_image",
             {
@@ -216,6 +218,12 @@ function createMcpServer(tools: McpToolsService, user: User): McpServer {
             },
             async (args) => runTool(() => tools.uploadImage(args, user)),
         );
+    }
+
+    if (isReadOnly) {
+        for (const tool of [createEpic, updateEpic, createIssue, updateIssue]) {
+            tool.remove();
+        }
     }
 
     return server;

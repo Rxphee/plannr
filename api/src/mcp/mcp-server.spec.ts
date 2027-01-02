@@ -27,6 +27,7 @@ const tools = {
 describe("handleMcpRequest", () => {
     let server: Server;
     let client: Client;
+    let isReadOnly = false;
 
     beforeAll(async () => {
         server = createServer(async (request, response) => {
@@ -36,7 +37,7 @@ describe("handleMcpRequest", () => {
                 return;
             }
             const body: unknown = JSON.parse(await text(request as IncomingMessage));
-            await handleMcpRequest({ request, response, body, tools: tools as unknown as McpToolsService, user });
+            await handleMcpRequest({ request, response, body, tools: tools as unknown as McpToolsService, user, isReadOnly });
         });
         await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
         const { port } = server.address() as AddressInfo;
@@ -62,6 +63,19 @@ describe("handleMcpRequest", () => {
             "create_issue",
             "update_issue",
         ]);
+    });
+
+    it("offers a read-only token only the tools that change nothing", async () => {
+        isReadOnly = true;
+        tools.canUploadImages = true;
+        try {
+            const { tools: toolDefinitions } = await client.listTools();
+            expect(toolDefinitions.map(({ name }) => name)).toEqual(["list_projects", "list_epics", "list_issues", "get_issue"]);
+            expect(await client.callTool({ name: "create_epic", arguments: { project: "WEB", name: "Design" } })).toMatchObject({ isError: true });
+        } finally {
+            isReadOnly = false;
+            tools.canUploadImages = false;
+        }
     });
 
     it("offers upload_image only when the instance has a storage", async () => {

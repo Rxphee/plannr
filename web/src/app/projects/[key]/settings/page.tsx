@@ -66,7 +66,7 @@ export default async function ProjectSettingsPage({ params, searchParams }: Page
     });
     const [t, tCommon, tSidebar] = await Promise.all([getTranslations("projectSettings"), getTranslations("common"), getTranslations("sidebar")]);
     const memberIds = new Set(members.map(({ user }) => user.id));
-    const usersToAdd = users.filter((user) => !memberIds.has(user.id));
+    const usersToAdd = users.filter((user) => !user.isDeactivated && !memberIds.has(user.id));
 
     return (
         <>

@@ -63,6 +63,10 @@ The provider needs:
 4. Set the **auth token type to JWT**. With the default opaque tokens the API rejects every login.
 5. Decide who may sign in: with **Check authorization on authentication** turned on in the project, only users with a role in the project can. Otherwise every user of the Zitadel instance gets an account in Plannr.
 
+## When Someone Leaves
+
+Deactivate the user on the page "Users", which only the super-admin sees. Their logins and API tokens stop working at once. Deactivating the account only at the identity provider leaves their API tokens valid, as the API does not ask the provider about them.
+
 ## Reverse Proxy
 
 Run one container of the web app per instance. Many identity providers accept a refresh token only once, and the web app shares a refreshed session only within its own process, so several containers would sign users out at random.

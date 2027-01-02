@@ -60,6 +60,22 @@ export class UsersService {
         return user;
     }
 
+    async setDeactivated({ id, isDeactivated }: { id: string; isDeactivated: boolean }, actingUser: User): Promise<User> {
+        if (!this.instanceRoles.isSuperAdmin(actingUser)) {
+            throw new ForbiddenException("Only the super-admin can deactivate users");
+        }
+        const user = await this.entityManager.findOne(User, id);
+        if (!user) {
+            throw new NotFoundException("The user does not exist");
+        }
+        if (isDeactivated && this.instanceRoles.isSuperAdmin(user)) {
+            throw new UserError("superAdminNotDeactivatable", "The super-admin cannot be deactivated");
+        }
+        user.deactivatedAt = isDeactivated ? new Date() : null;
+        await this.entityManager.flush();
+        return user;
+    }
+
     async findByOidcSubject(oidcSubject: string): Promise<User | null> {
         return this.entityManager.findOne(User, { oidcSubject });
     }

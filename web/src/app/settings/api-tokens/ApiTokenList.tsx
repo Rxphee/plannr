@@ -9,6 +9,7 @@ interface ApiToken {
     id: string;
     name: string;
     prefix: string;
+    isReadOnly: boolean;
     createdAt: string;
     expiresAt: string | null;
     lastUsedAt: string | null;
@@ -22,7 +23,7 @@ export function ApiTokenList({ apiTokens }: { apiTokens: ApiToken[] }) {
     return (
         <ul className="divide-y rounded-lg border">
             {apiTokens.map((apiToken) => {
-                const { id, name, prefix, createdAt, expiresAt, lastUsedAt } = apiToken;
+                const { id, name, prefix, isReadOnly, createdAt, expiresAt, lastUsedAt } = apiToken;
                 const hasExpired = isExpired(expiresAt);
 
                 return (
@@ -32,6 +33,7 @@ export function ApiTokenList({ apiTokens }: { apiTokens: ApiToken[] }) {
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span className="truncate text-sm font-medium">{name}</span>
                                 <code className="text-muted-foreground text-xs">{prefix}…</code>
+                                {isReadOnly && <Badge variant="secondary">{t("readOnly")}</Badge>}
                                 {hasExpired && <Badge variant="destructive">{t("expired")}</Badge>}
                             </div>
                             <span className="text-muted-foreground text-sm">
