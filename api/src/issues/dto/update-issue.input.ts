@@ -1,7 +1,8 @@
 import { Field, ID, InputType } from "@nestjs/graphql";
+import { DESCRIPTION_MAX_LENGTH, LIST_MAX_SIZE } from "@src/common/input-limits.js";
 import { trim } from "@src/common/trim.js";
 import { Transform } from "class-transformer";
-import { IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength } from "class-validator";
+import { ArrayMaxSize, IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength } from "class-validator";
 import { LocalDateResolver } from "graphql-scalars";
 
 import { IssuePriority, IssueStatus, IssueType } from "../entities/issue.entity.js";
@@ -49,6 +50,7 @@ export class UpdateIssueInput {
     assigneeId?: string | null;
 
     @IsOptional()
+    @ArrayMaxSize(LIST_MAX_SIZE)
     @IsUUID("4", { each: true })
     @Field(() => [ID], { nullable: true, description: "Replaces the labels of the issue, an empty list removes all of them" })
     labelIds?: string[];
@@ -56,6 +58,7 @@ export class UpdateIssueInput {
     @IsOptional()
     @Transform(trim)
     @IsString()
+    @MaxLength(DESCRIPTION_MAX_LENGTH)
     @Field({ nullable: true, description: "Markdown" })
     description?: string;
 }

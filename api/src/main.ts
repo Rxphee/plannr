@@ -5,17 +5,17 @@ import compression from "compression";
 import helmet from "helmet";
 
 import { AppModule } from "./app.module.js";
+import { useJsonBodyParser } from "./common/json-body-parser.js";
 import { createConfig } from "./config/config.js";
-import { useMcpBodyParser } from "./mcp/mcp-body-parser.js";
 
 async function bootstrap(): Promise<void> {
     const logger = new Logger("bootstrap");
     const config = createConfig(process.env);
-    const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config));
+    const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config), { bodyParser: false });
 
     app.setGlobalPrefix("api");
 
-    useMcpBodyParser(app, "/api/mcp");
+    useJsonBodyParser(app, { exclude: "/api/mcp" });
 
     app.enableCors({
         origin: config.corsAllowedOrigin,

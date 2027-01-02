@@ -27,7 +27,7 @@ export class ImagesController {
 
     // Multipart with the image in the field "file". Multer answers a larger file with 413 before it is read completely.
     @Post("projects/:key/images")
-    @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_IMAGE_SIZE, files: 1 } }))
+    @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_IMAGE_SIZE, files: 1, fields: 0 } }))
     async upload(
         @Param("key") projectKey: string,
         @UploadedFile() file: UploadedImage | undefined,
