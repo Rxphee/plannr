@@ -1,4 +1,5 @@
 import { Field, ID, InputType } from "@nestjs/graphql";
+import { IsOmittable } from "@src/common/is-omittable.decorator.js";
 import { trim } from "@src/common/trim.js";
 import { Transform } from "class-transformer";
 import { IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength } from "class-validator";
@@ -10,12 +11,12 @@ import { ISSUE_TITLE_MAX_LENGTH, LOCAL_DATE_PATTERN } from "../issue-constraints
 // Changes only the fields that are given, so the detail page can save each field on its own
 @InputType()
 export class UpdateIssueInput {
-    @IsOptional()
+    @IsOmittable()
     @IsUUID("4")
     @Field(() => ID, { nullable: true, description: "Another epic of the same project" })
     epicId?: string;
 
-    @IsOptional()
+    @IsOmittable()
     @Transform(trim)
     @IsString()
     @IsNotEmpty()
@@ -23,17 +24,17 @@ export class UpdateIssueInput {
     @Field({ nullable: true })
     title?: string;
 
-    @IsOptional()
+    @IsOmittable()
     @IsEnum(IssueType)
     @Field(() => IssueType, { nullable: true })
     type?: IssueType;
 
-    @IsOptional()
+    @IsOmittable()
     @IsEnum(IssueStatus)
     @Field(() => IssueStatus, { nullable: true })
     status?: IssueStatus;
 
-    @IsOptional()
+    @IsOmittable()
     @IsEnum(IssuePriority)
     @Field(() => IssuePriority, { nullable: true })
     priority?: IssuePriority;
@@ -48,12 +49,12 @@ export class UpdateIssueInput {
     @Field(() => ID, { nullable: true, description: "A member of the project, or an admin, who becomes a member; null unassigns the issue" })
     assigneeId?: string | null;
 
-    @IsOptional()
+    @IsOmittable()
     @IsUUID("4", { each: true })
     @Field(() => [ID], { nullable: true, description: "Replaces the labels of the issue, an empty list removes all of them" })
     labelIds?: string[];
 
-    @IsOptional()
+    @IsOmittable()
     @Transform(trim)
     @IsString()
     @Field({ nullable: true, description: "Markdown" })

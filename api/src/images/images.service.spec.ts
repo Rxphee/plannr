@@ -107,6 +107,12 @@ describe("ImagesService.findContent", () => {
         expect(entityManager.findOne).toHaveBeenCalledWith(Image, { id, project: { $ne: null } });
     });
 
+    it("answers an image whose file is missing like a missing image", async () => {
+        const { service, storage } = createService({ storedImage: new Image() });
+        storage.getObject.mockResolvedValue(null);
+        await expect(service.findContent(id, new User())).rejects.toThrow(NotFoundException);
+    });
+
     it("answers a missing image like one the user does not see", async () => {
         const { service, storage } = createService({ storedImage: null });
         await expect(service.findContent(id, new User())).rejects.toThrow(NotFoundException);

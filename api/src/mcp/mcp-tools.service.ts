@@ -1,3 +1,4 @@
+import { EntityManager } from "@mikro-orm/postgresql";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { MAX_PAGE_SIZE } from "@src/common/pagination.args.js";
 import type { SortDirection } from "@src/common/sort.js";
@@ -135,6 +136,7 @@ export class McpToolsService {
         private readonly labelsService: LabelsService,
         private readonly imagesService: ImagesService,
         private readonly storage: StorageService,
+        private readonly entityManager: EntityManager,
     ) {}
 
     // upload_image is only offered when the instance has a storage
@@ -290,13 +292,17 @@ export class McpToolsService {
             return link;
         });
 
-        const updatedIssue = await this.issuesService.update(issue.id, input, user);
-        for (const link of linksToRemove) {
-            await this.issuesService.removeLink(link.id, user);
-        }
-        for (const link of linksToAdd) {
-            await this.issuesService.addLink(link, user);
-        }
+        // All or nothing, e.g. when the issue already has one of the links
+        const updatedIssue = await this.entityManager.transactional(async () => {
+            const changedIssue = await this.issuesService.update(issue.id, input, user);
+            for (const link of linksToRemove) {
+                await this.issuesService.removeLink(link.id, user);
+            }
+            for (const link of linksToAdd) {
+                await this.issuesService.addLink(link, user);
+            }
+            return changedIssue;
+        });
         await updatedIssue.labels.loadItems();
         await updatedIssue.assignee?.load();
         return `Updated ${formatIssueLine(project.key, updatedIssue)}`;

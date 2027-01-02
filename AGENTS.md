@@ -276,7 +276,7 @@ An entity is a MikroORM entity and a GraphQL object type in one class, with the 
 
 ### Validation
 
-class-validator runs automatically only on resolver arguments (global `ValidationPipe`). Inputs and entities carry the same domain rules, shared through constants such as `projects/project-constraints.ts`. Only rules that matter: no validators for values the code sets itself (IDs, timestamps), `@IsNotEmpty()` only where other validators would let `""` pass (not next to `@IsEmail()` or a `@Matches` that needs characters), and no length limits on text that nobody types into Plannr. Text inputs are trimmed with `@Transform` before they are validated. Each rule has a spec.
+class-validator runs automatically only on resolver arguments (global `ValidationPipe`). Inputs and entities carry the same domain rules, shared through constants such as `projects/project-constraints.ts`. Only rules that matter: no validators for values the code sets itself (IDs, timestamps), `@IsNotEmpty()` only where other validators would let `""` pass (not next to `@IsEmail()` or a `@Matches` that needs characters), and no length limits on text that nobody types into Plannr. Text inputs are trimmed with `@Transform` before they are validated. Update inputs mark a field that stays as it is when left out with `@IsOmittable()`, which refuses `null`, and use `@IsOptional()` only where `null` removes the value, e.g. the due date. Each rule has a spec.
 
 ### Migrations
 
@@ -325,7 +325,7 @@ Descriptions of projects, epics and issues are Markdown (GFM with task lists), s
 Descriptions link to images in Markdown as `![](/images/<id>)`, a path of the web app. `images/` in the API stores them in the S3 storage under `images/<id>` and keeps an `Image` row per file (project, uploader, type, size). Two REST routes, since images are binary; the web app passes them on with the user's access token:
 
 - `POST /api/projects/:key/images` takes the image as the multipart field `file` and answers with `{ id, url }`. Whoever may edit the epics and issues of the project (`assertCanContribute`) may upload. The type comes from the first bytes (`detectImageType`: PNG, JPEG, GIF, WebP, never SVG, which can carry scripts), not from the name or the type the client sends; at most 10 MB (`MAX_IMAGE_SIZE`). Errors are HTTP statuses: 404 without storage or for a project the user does not see, 403, 413 and 415.
-- `GET /api/images/:id` serves an image to whoever sees its project, cached `private` and `immutable`, since an ID never gets other content. A missing image and one of a hidden project both answer 404.
+- `GET /api/images/:id` serves an image to whoever sees its project, cached `private` and `immutable`, since an ID never gets other content. A missing image, one whose file is missing in the storage and one of a hidden project all answer 404. The project export leaves out an image whose file is missing.
 
 Without storage the query `imageUploadsEnabled` is false and both routes answer 404. The row is written before the object, so an upload that breaks off leaves a row the cleanup finds. When a project is deleted, its images keep their row with `project` set to null, and nobody sees them anymore. An image belongs to the project it was uploaded to: copied into a description of another project, it only shows for members of the first one.
 
