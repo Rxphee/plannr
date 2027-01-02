@@ -23,14 +23,24 @@ export class InstanceRolesService {
         return user.isEmailVerified && this.superAdminEmails.has(user.email.toLowerCase());
     }
 
+    // The super-admin stays active, so nobody can lock them out
+    isDeactivated(user: User): boolean {
+        return Boolean(user.deactivatedAt) && !this.isSuperAdmin(user);
+    }
+
     // Admins see and manage all projects, users and labels
     hasAdminRights(user: User): boolean {
-        return user.isAdmin || this.isSuperAdmin(user);
+        return (user.isAdmin && !user.deactivatedAt) || this.isSuperAdmin(user);
     }
 
     // The same rule as hasAdminRights, as a query; emails are stored in lower case
     usersWithAdminRights(): FilterQuery<User> {
-        return { $or: [{ isAdmin: true }, { email: { $in: [...this.superAdminEmails] }, isEmailVerified: true }] };
+        return {
+            $or: [
+                { isAdmin: true, deactivatedAt: null },
+                { email: { $in: [...this.superAdminEmails] }, isEmailVerified: true },
+            ],
+        };
     }
 
     canAppointAdmins(user: User): boolean {

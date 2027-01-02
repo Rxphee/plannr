@@ -1,7 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { Controller, Delete, Get, Post, Req, Res } from "@nestjs/common";
+import { ChecksReadOnlyTokens } from "@src/auth/checks-read-only-tokens.decorator.js";
 import { CurrentUser } from "@src/auth/current-user.decorator.js";
+import type { RequestWithUser } from "@src/auth/request-with-user.js";
 import type { User } from "@src/users/user.entity.js";
 
 import { handleMcpRequest } from "./mcp-server.js";
@@ -13,8 +15,14 @@ export class McpController {
     constructor(private readonly mcpToolsService: McpToolsService) {}
 
     @Post()
-    async handle(@Req() request: IncomingMessage & { body: unknown }, @Res() response: ServerResponse, @CurrentUser() user: User): Promise<void> {
-        await handleMcpRequest({ request, response, body: request.body, tools: this.mcpToolsService, user });
+    @ChecksReadOnlyTokens()
+    async handle(
+        @Req() request: IncomingMessage & RequestWithUser & { body: unknown },
+        @Res() response: ServerResponse,
+        @CurrentUser() user: User,
+    ): Promise<void> {
+        const isReadOnly = request.apiToken?.isReadOnly ?? false;
+        await handleMcpRequest({ request, response, body: request.body, tools: this.mcpToolsService, user, isReadOnly });
     }
 
     // Without sessions there is no event stream to open (GET) and no session to end (DELETE)

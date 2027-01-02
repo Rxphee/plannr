@@ -45,6 +45,17 @@ describe("InstanceRolesService", () => {
         expect(instanceRoles.roleOf(admin)).toBe(InstanceRole.admin);
     });
 
+    it("takes the admin rights of a deactivated admin, but not of the super-admin", () => {
+        const deactivatedAt = new Date();
+        const admin = Object.assign(createUser({ email: "max@plannr.localhost", isAdmin: true }), { deactivatedAt });
+        expect(instanceRoles.isDeactivated(admin)).toBe(true);
+        expect(instanceRoles.hasAdminRights(admin)).toBe(false);
+
+        const superAdmin = Object.assign(createUser(), { deactivatedAt });
+        expect(instanceRoles.isDeactivated(superAdmin)).toBe(false);
+        expect(instanceRoles.hasAdminRights(superAdmin)).toBe(true);
+    });
+
     it("lets only the super-admin appoint admins", () => {
         expect(instanceRoles.canAppointAdmins(createUser())).toBe(true);
         expect(instanceRoles.canAppointAdmins(createUser({ email: "max@plannr.localhost", isAdmin: true }))).toBe(false);
@@ -53,7 +64,10 @@ describe("InstanceRolesService", () => {
 
     it("finds the admins and the super-admin with their verified email address in lower case", () => {
         expect(instanceRoles.usersWithAdminRights()).toEqual({
-            $or: [{ isAdmin: true }, { email: { $in: ["ada@plannr.localhost"] }, isEmailVerified: true }],
+            $or: [
+                { isAdmin: true, deactivatedAt: null },
+                { email: { $in: ["ada@plannr.localhost"] }, isEmailVerified: true },
+            ],
         });
     });
 });

@@ -60,6 +60,10 @@ The provider needs:
 3. Enter the redirect URIs from above and turn on the grant types Authorization Code and Refresh Token.
 4. Set the **auth token type to JWT**. With the default opaque tokens the API rejects every login.
 
+## When Someone Leaves
+
+Deactivate the user on the page "Users", which only the super-admin sees. Their logins and API tokens stop working at once. Deactivating the account only at the identity provider leaves their API tokens valid, as the API does not ask the provider about them.
+
 ## Reverse Proxy
 
 Put the web app behind a proxy with TLS. The browser never talks to the API directly, so the API only needs to be reachable from outside for AI agents (`/api/mcp`) and scripts with an API token.

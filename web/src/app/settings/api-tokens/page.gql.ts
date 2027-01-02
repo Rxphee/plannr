@@ -8,6 +8,7 @@ export const apiTokensPageQuery = gql`
                 id
                 name
                 prefix
+                isReadOnly
                 createdAt
                 expiresAt
                 lastUsedAt

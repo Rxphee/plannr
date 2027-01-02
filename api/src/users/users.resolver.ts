@@ -42,6 +42,22 @@ export class UsersResolver {
         return this.usersService.setAdmin({ id, isAdmin }, user);
     }
 
+    // Not with an API token, so a leaked token cannot let a deactivated user back in
+    @UseGuards(RejectApiTokenGuard)
+    @Mutation(() => User, { description: "Keeps a user from logging in or lets them in again, only for the super-admin" })
+    async setUserDeactivated(
+        @Args("id", { type: () => ID }, new ParseUUIDPipe({ version: "4" })) id: string,
+        @Args("isDeactivated") isDeactivated: boolean,
+        @CurrentUser() user: User,
+    ): Promise<User> {
+        return this.usersService.setDeactivated({ id, isDeactivated }, user);
+    }
+
+    @ResolveField(() => Boolean, { description: "Whether the super-admin keeps the user from logging in" })
+    isDeactivated(@Parent() user: User): boolean {
+        return this.instanceRoles.isDeactivated(user);
+    }
+
     @ResolveField(() => InstanceRole, { description: "The role in the whole instance; the super-admin comes from SUPER_ADMIN_EMAILS" })
     instanceRole(@Parent() user: User): InstanceRole {
         return this.instanceRoles.roleOf(user);

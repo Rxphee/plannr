@@ -1,7 +1,7 @@
 import { Field, InputType } from "@nestjs/graphql";
 import { trim } from "@src/common/trim.js";
 import { Transform, Type } from "class-transformer";
-import { IsDate, IsNotEmpty, IsOptional, IsString, MaxLength, MinDate } from "class-validator";
+import { IsBoolean, IsDate, IsNotEmpty, IsOptional, IsString, MaxLength, MinDate } from "class-validator";
 
 import { API_TOKEN_NAME_MAX_LENGTH } from "../api-token-constraints.js";
 
@@ -13,6 +13,11 @@ export class CreateApiTokenInput {
     @MaxLength(API_TOKEN_NAME_MAX_LENGTH)
     @Field()
     name: string;
+
+    @IsOptional()
+    @IsBoolean()
+    @Field({ defaultValue: false, description: "For tools that only need to read" })
+    isReadOnly?: boolean;
 
     @IsOptional()
     @Type(() => Date)

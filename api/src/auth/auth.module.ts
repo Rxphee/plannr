@@ -5,6 +5,7 @@ import { ApiTokensModule } from "@src/api-tokens/api-tokens.module.js";
 import type { Config } from "@src/config/config.js";
 import { UsersModule } from "@src/users/users.module.js";
 
+import { AccessGuard } from "./access.guard.js";
 import { AuthGuard } from "./auth.guard.js";
 import { AUTH_STRATEGIES, type AuthStrategy } from "./auth-strategy.js";
 import { OidcAuthStrategy } from "./oidc/oidc-auth.strategy.js";
@@ -28,7 +29,9 @@ export class AuthModule {
                     ],
                     inject: [ApiTokenAuthenticator, OidcAuthStrategy],
                 },
+                // Guards run in this order
                 { provide: APP_GUARD, useClass: AuthGuard },
+                { provide: APP_GUARD, useClass: AccessGuard },
             ],
         };
     }
