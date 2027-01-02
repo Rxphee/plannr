@@ -44,9 +44,9 @@ async function bootstrap(): Promise<void> {
             contentSecurityPolicy: config.debug ? false : { directives: { "default-src": ["'none'"] }, useDefaults: false },
             xFrameOptions: false, // Disable non-standard header
             strictTransportSecurity: {
-                maxAge: 63072000, // 2 years (recommended when subdomains are included)
-                includeSubDomains: true,
-                preload: true,
+                maxAge: 63072000,
+                // Other services on subdomains are not for Plannr to decide on
+                includeSubDomains: false,
             },
             referrerPolicy: { policy: "no-referrer" },
             xContentTypeOptions: true, // value="nosniff" (prevent MIME sniffing)
