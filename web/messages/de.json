@@ -429,6 +429,11 @@
         "orderedList": "Nummerierte Liste",
         "taskList": "Checkliste"
     },
+    "sessionEnded": {
+        "description": "Du wurdest abgemeldet oder hast keinen Zugriff mehr auf Plannr.",
+        "signIn": "Wieder anmelden",
+        "title": "Deine Sitzung ist beendet"
+    },
     "sidebar": {
         "allProjects": "Alle Projekte",
         "epics": "Epics",

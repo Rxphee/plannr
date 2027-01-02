@@ -429,6 +429,11 @@
         "orderedList": "Numbered list",
         "taskList": "Checklist"
     },
+    "sessionEnded": {
+        "description": "You were signed out, or you no longer have access to Plannr.",
+        "signIn": "Sign in again",
+        "title": "Your session has ended"
+    },
     "sidebar": {
         "allProjects": "All projects",
         "epics": "Epics",
