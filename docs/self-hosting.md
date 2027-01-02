@@ -75,7 +75,15 @@ Put the web app behind a proxy with TLS. The browser never talks to the API dire
 
 The web app sends its own `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options` and other security headers. The policy contains a nonce that changes with every request, so the proxy must not replace it with a fixed one.
 
-The API allows each user 600 requests per minute. It does not limit requests without a login, so set a limit per IP address in the proxy if the instance is public.
+The API allows each user 600 requests per minute, but does not limit requests without a login.
+
+On a public instance:
+
+- Forward only `/api/mcp` and `/api/projects/<key>/export` to the API, and everything else to the web app. GraphQL stays internal that way. Leave out the export if no script uses it.
+- Limit the requests per IP address in the proxy.
+- Allow only the people who should use Plannr to sign in at the identity provider, as everyone who can sign in gets an account. Require a second factor there.
+- Keep PostgreSQL and the S3 storage in a network without access from outside.
+- Give API tokens an expiration date, and use a version tag for the images instead of `main`.
 
 ## Image Storage
 
