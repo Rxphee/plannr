@@ -5,7 +5,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const APPLICATION_ID = "plannr-web";
 const SETUP_TOKEN_FILE = "/current-dir/setup.pat";
-const WEB_ENV_FILE = "/current-dir/web.env";
+// In a volume of its own, as the token above has full access to Zitadel and the web app must not see it
+const WEB_ENV_FILE = "/web-env/web.env";
+// Where quick starts up to version 0.1.2 have the file
+const OLD_WEB_ENV_FILE = "/current-dir/web.env";
 
 const issuer = process.env.OIDC_ISSUER;
 const projectId = process.env.OIDC_AUDIENCE;
@@ -25,6 +28,9 @@ async function ensureProject() {
 }
 
 async function ensureWebEnv() {
+    if (!existsSync(WEB_ENV_FILE) && existsSync(OLD_WEB_ENV_FILE)) {
+        writeFileSync(WEB_ENV_FILE, readFileSync(OLD_WEB_ENV_FILE), { mode: 0o600 });
+    }
     if (existsSync(WEB_ENV_FILE) && (await find("zitadel.application.v2.ApplicationService/GetApplication", { applicationId: APPLICATION_ID }))) {
         return;
     }

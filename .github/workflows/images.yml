@@ -26,36 +26,37 @@ jobs:
         package: [api, web]
         arch: [amd64, arm64]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check that the tag matches the version of the packages
         if: startsWith(github.ref, 'refs/tags/')
         run: node version.js check "$GITHUB_REF_NAME"
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: metadata
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/rxphee/plannr-${{ matrix.package }}
       # Pushed without a tag, the publish job puts the tags on both platforms together
       - id: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ${{ matrix.package }}/Dockerfile
           platforms: linux/${{ matrix.arch }}
           outputs: type=image,name=ghcr.io/rxphee/plannr-${{ matrix.package }},push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.metadata.outputs.labels }}
+          sbom: true
           cache-from: type=gha,scope=${{ matrix.package }}-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.package }}-${{ matrix.arch }}
       - name: Save the digest as a file name
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: mkdir digests && touch "digests/${DIGEST#sha256:}"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: digest-${{ matrix.package }}-${{ matrix.arch }}
           path: digests/*
@@ -73,18 +74,18 @@ jobs:
       matrix:
         package: [api, web]
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: digest-${{ matrix.package }}-*
           path: digests
           merge-multiple: true
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/metadata-action@v6
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           # Image names must be lowercase, the owner is not
           images: ghcr.io/rxphee/plannr-${{ matrix.package }}

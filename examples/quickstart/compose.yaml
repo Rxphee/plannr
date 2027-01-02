@@ -22,9 +22,10 @@ services:
   # A new volume belongs to root, but Zitadel and the setup write to it as user 1000
   setup-volume:
     image: mirror.gcr.io/library/postgres:19
-    entrypoint: ["chown", "1000:1000", "/current-dir"]
+    entrypoint: ["chown", "1000:1000", "/current-dir", "/web-env"]
     volumes:
       - setup:/current-dir
+      - web-env:/web-env
     restart: "no"
 
   # Web, API and setup share the network of this service. The URL of Zitadel ends up in its tokens and has to be the
@@ -90,6 +91,7 @@ services:
         condition: service_healthy
     volumes:
       - setup:/current-dir
+      - web-env:/web-env
       - ./setup.mjs:/setup.mjs:ro
     entrypoint: ["node", "/setup.mjs"]
     restart: "no"
@@ -127,9 +129,9 @@ services:
       api:
         condition: service_started
     volumes:
-      - setup:/current-dir:ro
+      - web-env:/web-env:ro
     # The secrets of web.env come from the setup
-    command: ["sh", "-c", "set -a && . /current-dir/web.env && exec node server.js"]
+    command: ["sh", "-c", "set -a && . /web-env/web.env && exec node server.js"]
     restart: unless-stopped
     environment:
       API_URL: http://localhost:4000/api
@@ -139,3 +141,4 @@ services:
 volumes:
   postgres:
   setup:
+  web-env:

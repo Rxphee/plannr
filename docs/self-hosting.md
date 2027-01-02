@@ -64,6 +64,14 @@ The provider needs:
 
 Put the web app behind a proxy with TLS. The browser never talks to the API directly, so the API only needs to be reachable from outside for AI agents (`/api/mcp`) and scripts with an API token.
 
+On a public instance:
+
+- Forward only `/api/mcp` and `/api/projects/<key>/export` to the API, and everything else to the web app. GraphQL stays internal that way. Leave out the export if no script uses it.
+- Limit the requests per IP address in the proxy.
+- Allow only the people who should use Plannr to sign in at the identity provider, as everyone who can sign in gets an account. Require a second factor there.
+- Keep PostgreSQL and the S3 storage in a network without access from outside.
+- Give API tokens an expiration date, and use a version tag for the images instead of `main`.
+
 ## Image Storage
 
 Images in descriptions are stored in any S3-compatible storage, such as Garage, MinIO or AWS S3. Without `S3_ENDPOINT` the instance has no image uploads, and everything else works as usual.
