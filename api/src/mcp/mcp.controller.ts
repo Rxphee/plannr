@@ -1,9 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import { Controller, Delete, Get, Post, Req, Res } from "@nestjs/common";
+import { BadRequestException, Controller, Delete, Get, Post, Req, Res } from "@nestjs/common";
 import { CurrentUser } from "@src/auth/current-user.decorator.js";
 import type { User } from "@src/users/user.entity.js";
 
+import { readMcpBody } from "./mcp-body-parser.js";
 import { handleMcpRequest } from "./mcp-server.js";
 import { McpToolsService } from "./mcp-tools.service.js";
 
@@ -13,8 +14,13 @@ export class McpController {
     constructor(private readonly mcpToolsService: McpToolsService) {}
 
     @Post()
-    async handle(@Req() request: IncomingMessage & { body: unknown }, @Res() response: ServerResponse, @CurrentUser() user: User): Promise<void> {
-        await handleMcpRequest({ request, response, body: request.body, tools: this.mcpToolsService, user });
+    async handle(@Req() request: IncomingMessage, @Res() response: ServerResponse, @CurrentUser() user: User): Promise<void> {
+        const body = await readMcpBody(request, response);
+        // A batch would run any number of tools as one request and so get around the rate limit
+        if (Array.isArray(body)) {
+            throw new BadRequestException("Send one message per request, batches are not supported");
+        }
+        await handleMcpRequest({ request, response, body, tools: this.mcpToolsService, user });
     }
 
     // Without sessions there is no event stream to open (GET) and no session to end (DELETE)

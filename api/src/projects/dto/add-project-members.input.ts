@@ -1,5 +1,6 @@
 import { Field, ID, InputType } from "@nestjs/graphql";
-import { ArrayNotEmpty, ArrayUnique, IsEnum, IsUUID } from "class-validator";
+import { LIST_MAX_SIZE } from "@src/common/input-limits.js";
+import { ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsEnum, IsUUID } from "class-validator";
 
 import { ProjectMemberRole } from "../entities/project-member.entity.js";
 
@@ -12,6 +13,7 @@ export class AddProjectMembersInput {
 
     @ArrayNotEmpty()
     @ArrayUnique()
+    @ArrayMaxSize(LIST_MAX_SIZE)
     @IsUUID("4", { each: true })
     @Field(() => [ID])
     userIds: string[];
