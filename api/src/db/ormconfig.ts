@@ -19,6 +19,8 @@ export const ormConfig = defineConfig({
     namingStrategy: EntityCaseNamingStrategy,
     entities: [path.join(srcOrDistDirectory, "**/*.entity.{js,ts}")],
     metadataProvider: ReflectMetadataProvider,
+    // Loads the relations of all entries of a list with one query instead of one per entry
+    dataloader: true,
     discovery: {
         getMappedType(type: string, platform) {
             // Map all string types to TEXT instead of VARCHAR

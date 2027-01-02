@@ -48,7 +48,11 @@ export class ImagesService {
         if (!image) {
             throw new NotFoundException("The image does not exist");
         }
-        return { image, content: await this.readContent(image) };
+        const content = await this.readContent(image);
+        if (!content) {
+            throw new NotFoundException("The image does not exist");
+        }
+        return { image, content };
     }
 
     // The images among the IDs that the user sees, e.g. the ones the descriptions of a project link to. None without a storage, as their files cannot be read.
@@ -63,7 +67,8 @@ export class ImagesService {
         );
     }
 
-    async readContent(image: Image): Promise<Uint8Array> {
+    // Null if the file is missing in the storage, e.g. because its upload broke off or a backup was restored without it
+    async readContent(image: Image): Promise<Uint8Array | null> {
         return this.storage.getObject(imageStorageKey(image.id));
     }
 

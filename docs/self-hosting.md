@@ -25,10 +25,12 @@ docker build -f web/Dockerfile -t plannr-web .
 | Variable                                                                                        | Description                                                                                                                              |
 | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `POSTGRESQL_HOST`, `POSTGRESQL_PORT`, `POSTGRESQL_DB`, `POSTGRESQL_USER`, `POSTGRESQL_PASSWORD` | The database connection                                                                                                                  |
-| `CORS_ALLOWED_ORIGIN`                                                                           | A regular expression for the allowed origins, e.g. `^https://plannr\.example\.com$`                                                      |
+| `CORS_ALLOWED_ORIGIN`                                                                           | A regular expression that has to match the whole origin, e.g. `https://plannr\.example\.com`                                             |
 | `OIDC_ISSUER`                                                                                   | The URL of the identity provider, exactly as it names itself in its tokens                                                               |
 | `OIDC_AUDIENCE`                                                                                 | The audience of its access tokens                                                                                                        |
+| `OIDC_CLIENT_ID`                                                                                | Recommended, same as for the web app. The API then refuses access tokens of other clients with the same audience                         |
 | `SUPER_ADMIN_EMAILS`                                                                            | Comma-separated. Without it nobody can appoint admins. The identity provider has to mark the address as verified, so nobody can claim it |
+| `SUPER_ADMIN_SUBJECTS`                                                                          | Comma-separated user IDs (`sub` claims), in addition to `SUPER_ADMIN_EMAILS`. Unlike an address, an ID never passes to another account   |
 | `S3_*`                                                                                          | Optional, see [Image storage](#image-storage)                                                                                            |
 
 ### Web App
@@ -59,10 +61,21 @@ The provider needs:
 2. Add a web application with the authentication method "Code", which gives you the client ID and secret.
 3. Enter the redirect URIs from above and turn on the grant types Authorization Code and Refresh Token.
 4. Set the **auth token type to JWT**. With the default opaque tokens the API rejects every login.
+5. Decide who may sign in: with **Check authorization on authentication** turned on in the project, only users with a role in the project can. Otherwise every user of the Zitadel instance gets an account in Plannr.
+
+## When Someone Leaves
+
+Deactivate the user on the page "Users", which only the super-admin sees. Their logins and API tokens stop working at once. Deactivating the account only at the identity provider leaves their API tokens valid, as the API does not ask the provider about them.
 
 ## Reverse Proxy
 
+Run one container of the web app per instance. Many identity providers accept a refresh token only once, and the web app shares a refreshed session only within its own process, so several containers would sign users out at random.
+
 Put the web app behind a proxy with TLS. The browser never talks to the API directly, so the API only needs to be reachable from outside for AI agents (`/api/mcp`) and scripts with an API token.
+
+The web app sends its own `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options` and other security headers. The policy contains a nonce that changes with every request, so the proxy must not replace it with a fixed one.
+
+The API allows each user 600 requests per minute, but does not limit requests without a login.
 
 On a public instance:
 

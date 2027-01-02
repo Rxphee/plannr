@@ -13,7 +13,7 @@ import { API_TOKEN_NAME_MAX_LENGTH } from "../api-token-constraints.js";
 @Entity()
 @ObjectType()
 export class ApiToken {
-    [OptionalProps]?: "expiresAt" | "lastUsedAt" | "revokedAt" | "createdAt";
+    [OptionalProps]?: "isReadOnly" | "expiresAt" | "lastUsedAt" | "revokedAt" | "createdAt";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -28,6 +28,10 @@ export class ApiToken {
     @IsNotEmpty()
     @MaxLength(API_TOKEN_NAME_MAX_LENGTH)
     name: string;
+
+    @Property({ default: false })
+    @Field({ description: "Whether the token can only read, through GraphQL, the export and MCP alike" })
+    isReadOnly: boolean = false;
 
     @Property({ unique: true })
     lookupId: string;

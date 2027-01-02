@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AuthGuard } from "./auth.guard.js";
 import type { AuthStrategy } from "./auth-strategy.js";
+import { MAX_REQUESTS_PER_MINUTE, RequestRateLimiter } from "./request-rate-limiter.js";
 import type { RequestWithUser } from "./request-with-user.js";
 
 const user = { id: "1" } as User;
@@ -20,7 +21,7 @@ function createContext(request: RequestWithUser): ExecutionContext {
 
 function createGuard(strategies: AuthStrategy[], isPublic = false) {
     const reflector = { getAllAndOverride: () => isPublic } as unknown as Reflector;
-    return new AuthGuard(reflector, strategies);
+    return new AuthGuard(reflector, strategies, new RequestRateLimiter());
 }
 
 describe("AuthGuard", () => {
@@ -49,8 +50,20 @@ describe("AuthGuard", () => {
     });
 
     it("logs in only once per request", async () => {
-        const strategy = { authenticate: vi.fn() };
-        await expect(createGuard([strategy]).canActivate(createContext({ headers: {}, user }))).resolves.toBe(true);
-        expect(strategy.authenticate).not.toHaveBeenCalled();
+        const strategy = { authenticate: vi.fn().mockResolvedValue(user) };
+        const guard = createGuard([strategy]);
+        const context = createContext({ headers: {} });
+        // The root fields of a GraphQL query run at the same time
+        await Promise.all([guard.canActivate(context), guard.canActivate(context)]);
+        await guard.canActivate(context);
+        expect(strategy.authenticate).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses a user who sends too many requests", async () => {
+        const guard = createGuard([{ authenticate: vi.fn().mockResolvedValue(user) }]);
+        for (let request = 0; request < MAX_REQUESTS_PER_MINUTE; request++) {
+            await guard.canActivate(createContext({ headers: {} }));
+        }
+        await expect(guard.canActivate(createContext({ headers: {} }))).rejects.toThrow("Too many requests");
     });
 });

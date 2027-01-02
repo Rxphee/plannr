@@ -6,9 +6,21 @@ import { Image } from "./entities/image.entity.js";
 import { ImageCleanupService } from "./image-cleanup.service.js";
 
 // The query itself runs against Postgres, so the specs cover what the service does with its answer
-function createService({ isStorageEnabled = true, isLocked = true, unusedIds = ["unused-1", "unused-2"], failingIds = [] as string[] } = {}) {
+function createService({
+    isStorageEnabled = true,
+    isLocked = true,
+    unusedIds = ["unused-1", "unused-2"],
+    failingIds = [] as string[],
+    idsUsedMeanwhile = [] as string[],
+} = {}) {
     const transactionEntityManager = {
-        execute: vi.fn(async (sql: string) => (sql.includes("pg_try_advisory_xact_lock") ? [{ isLocked }] : unusedIds.map((id) => ({ id })))),
+        execute: vi.fn(async (sql: string, [, checkedId]: unknown[]) => {
+            if (sql.includes("pg_try_advisory_xact_lock")) {
+                return [{ isLocked }];
+            }
+            const ids = checkedId ? unusedIds.filter((id) => id === checkedId && !idsUsedMeanwhile.includes(id)) : unusedIds;
+            return ids.map((id) => ({ id }));
+        }),
         nativeDelete: vi.fn(),
     };
     const entityManager = {
@@ -40,6 +52,13 @@ describe("ImageCleanupService.deleteUnusedImages", () => {
 
         expect(await service.deleteUnusedImages()).toBe(1);
         expect(transactionEntityManager.nativeDelete).toHaveBeenCalledWith(Image, { id: { $in: ["unused-2"] } });
+    });
+
+    it("keeps an image that a description links to since the cleanup started", async () => {
+        const { service, storage } = createService({ idsUsedMeanwhile: ["unused-2"] });
+
+        expect(await service.deleteUnusedImages()).toBe(1);
+        expect(storage.deleteObject.mock.calls).toEqual([["images/unused-1"]]);
     });
 
     it("leaves the work to another instance that holds the lock", async () => {

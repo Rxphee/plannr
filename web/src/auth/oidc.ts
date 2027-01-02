@@ -56,7 +56,7 @@ export function sessionFromTokens(tokens: TokenEndpointResponse & TokenEndpointR
     };
 }
 
-// Undefined if the session cannot be refreshed, e.g. because the user logged out at the identity provider
+// Undefined if the session cannot be refreshed, e.g. because the user logged out at the identity provider or it cannot be reached
 export function refreshSession(session: Session): Promise<Session | undefined> {
     const { refreshToken } = session;
     if (!refreshToken) {
@@ -69,6 +69,8 @@ export function refreshSession(session: Session): Promise<Session | undefined> {
         refreshes.set(refreshToken, refresh);
         // Requests that still carry the old cookie get the same new tokens
         setTimeout(() => refreshes.delete(refreshToken), REFRESH_REUSE_TIME);
+        // The next request tries a failed refresh again, the identity provider may only have been unreachable for a moment
+        void refresh.then((refreshedSession) => refreshedSession ?? refreshes.delete(refreshToken));
     }
     return refresh;
 }

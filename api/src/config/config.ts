@@ -4,18 +4,25 @@ import { validateSync } from "class-validator";
 import { EnvironmentVariables } from "./environment-variables.js";
 import { StorageEnvironmentVariables } from "./storage-environment-variables.js";
 
+// The value in .env is public, so production must set its own
+const DEVELOPMENT_S3_SECRET = "d876c29f966e6edf9a31d33ae88b43bfc0d6169b6c9464ce23ac8788f28b2d28";
+
 export function createConfig(processEnv: NodeJS.ProcessEnv) {
     const envVars = validateEnvironment(EnvironmentVariables, processEnv);
     return {
-        debug: envVars.NODE_ENV !== "production",
+        debug: envVars.NODE_ENV === "development",
         serverHost: envVars.SERVER_HOST ?? "localhost",
         apiPort: envVars.API_PORT,
-        corsAllowedOrigin: new RegExp(envVars.CORS_ALLOWED_ORIGIN),
+        // Has to match the whole origin, otherwise https://plannr.example.com would also allow https://plannr.example.com.attacker.net
+        corsAllowedOrigin: new RegExp(`^(?:${envVars.CORS_ALLOWED_ORIGIN})$`),
         oidc: {
             issuer: envVars.OIDC_ISSUER,
             audience: envVars.OIDC_AUDIENCE,
+            // An empty variable counts as not set
+            clientId: envVars.OIDC_CLIENT_ID || undefined,
         },
-        superAdminEmails: envVars.SUPER_ADMIN_EMAILS ?? [],
+        superAdminEmails: envVars.SUPER_ADMIN_EMAILS?.map((email) => email.toLowerCase()) ?? [],
+        superAdminSubjects: envVars.SUPER_ADMIN_SUBJECTS ?? [],
         storage: createStorageConfig(processEnv),
     };
 }
@@ -30,6 +37,9 @@ function createStorageConfig(processEnv: NodeJS.ProcessEnv) {
         return null;
     }
     const envVars = validateEnvironment(StorageEnvironmentVariables, processEnv);
+    if (processEnv.NODE_ENV === "production" && envVars.S3_SECRET_ACCESS_KEY === DEVELOPMENT_S3_SECRET) {
+        throw new Error("S3_SECRET_ACCESS_KEY still has the development value from .env, set a secret of your own");
+    }
     return {
         endpoint: envVars.S3_ENDPOINT,
         region: envVars.S3_REGION,

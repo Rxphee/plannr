@@ -33,6 +33,29 @@ describe("createConfig", () => {
         expect(() => createConfig({ ...environment, SUPER_ADMIN_EMAILS: "ada@plannr.localhost, ada" })).toThrow(/SUPER_ADMIN_EMAILS/);
     });
 
+    it("reads the super-admin subjects unchanged", () => {
+        expect(createConfig({ ...environment, SUPER_ADMIN_SUBJECTS: "Abc-1, 2," }).superAdminSubjects).toEqual(["Abc-1", "2"]);
+        expect(createConfig(environment).superAdminSubjects).toEqual([]);
+    });
+
+    it("counts an empty OIDC_CLIENT_ID as not set", () => {
+        expect(createConfig({ ...environment, OIDC_CLIENT_ID: "" }).oidc.clientId).toBeUndefined();
+        expect(createConfig({ ...environment, OIDC_CLIENT_ID: "web" }).oidc.clientId).toBe("web");
+    });
+
+    it("allows an origin only if the whole of it matches, also without anchors", () => {
+        const { corsAllowedOrigin } = createConfig({ ...environment, CORS_ALLOWED_ORIGIN: "https://plannr\\.example\\.com|http://localhost:3000" });
+        expect(corsAllowedOrigin.test("https://plannr.example.com")).toBe(true);
+        expect(corsAllowedOrigin.test("http://localhost:3000")).toBe(true);
+        expect(corsAllowedOrigin.test("https://plannr.example.com.attacker.net")).toBe(false);
+    });
+
+    it("is in debug mode only in development", () => {
+        expect(createConfig({ ...environment, NODE_ENV: "development" }).debug).toBe(true);
+        expect(createConfig({ ...environment, NODE_ENV: "production" }).debug).toBe(false);
+        expect(createConfig(environment).debug).toBe(false);
+    });
+
     describe("storage", () => {
         const storageEnvironment = {
             S3_ENDPOINT: "http://localhost:3900",
@@ -45,6 +68,16 @@ describe("createConfig", () => {
         it("has no storage without S3_ENDPOINT, even if other S3 variables are set", () => {
             expect(createConfig(environment).storage).toBeNull();
             expect(createConfig({ ...environment, ...storageEnvironment, S3_ENDPOINT: "" }).storage).toBeNull();
+        });
+
+        it("refuses the public development secret in production only", () => {
+            const developmentStorage = {
+                ...environment,
+                ...storageEnvironment,
+                S3_SECRET_ACCESS_KEY: "d876c29f966e6edf9a31d33ae88b43bfc0d6169b6c9464ce23ac8788f28b2d28",
+            };
+            expect(() => createConfig({ ...developmentStorage, NODE_ENV: "production" })).toThrow(/S3_SECRET_ACCESS_KEY/);
+            expect(createConfig({ ...developmentStorage, NODE_ENV: "development" }).storage).not.toBeNull();
         });
 
         it("reads the storage when S3_ENDPOINT is set", () => {

@@ -10,7 +10,7 @@ export class InstanceRolesModule {
         return {
             module: InstanceRolesModule,
             global: true,
-            providers: [{ provide: InstanceRolesService, useValue: new InstanceRolesService(config.superAdminEmails) }],
+            providers: [{ provide: InstanceRolesService, useValue: new InstanceRolesService(config.superAdminEmails, config.superAdminSubjects) }],
             exports: [InstanceRolesService],
         };
     }

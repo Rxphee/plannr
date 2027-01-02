@@ -26,9 +26,9 @@ export class ApiTokensService {
         return { nodes, totalCount };
     }
 
-    async create({ name, expiresAt = null }: CreateApiTokenInput, user: User): Promise<CreatedApiToken> {
+    async create({ name, isReadOnly = false, expiresAt = null }: CreateApiTokenInput, user: User): Promise<CreatedApiToken> {
         const { token, lookupId, secretHash } = generateApiToken();
-        const apiToken = this.entityManager.create(ApiToken, { user, name, lookupId, secretHash, expiresAt });
+        const apiToken = this.entityManager.create(ApiToken, { user, name, isReadOnly, lookupId, secretHash, expiresAt });
         await this.entityManager.flush();
         return { apiToken, token };
     }
